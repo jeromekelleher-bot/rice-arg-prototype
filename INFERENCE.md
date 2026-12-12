@@ -269,3 +269,57 @@ These intervals describe sensitivity to the target panel at this locus.
 They do not measure variation across loci or correct for related targets
 or multiple comparisons. A small or imprecise difference alone cannot
 establish equivalence.
+
+## Beagle 5.5 pilot
+
+Run `nice -n 12 bash scripts/pilot-beagle.sh` after the validated 100K pilot
+and masked queries exist. Java 21 was used for the
+[27Feb25.75f Beagle and bref3 downloads](https://faculty.washington.edu/browning/beagle/beagle.html).
+The scripts check both SHA-256 digests and stream the same 18,935 diploid
+donors from the VCZ into bref3. The target VCFs contain only the 1,803
+observed sites. One preserves the supplied phase for direct comparison to
+tsls. The other discards phase and lets Beagle phase all 50 targets together.
+Neither input includes any of the paired accessions.
+
+Use seed 73 for the initial screen. Cross the fallback map, a uniform rice
+map and three NAM scales with fixed Ne of 1,000 through 10,000,000 in
+tenfold steps. Also evaluate automatic estimation on unphased inputs for
+each map. With phased input Beagle skips estimation. See the
+[Beagle parameter guide](https://faculty.washington.edu/browning/beagle/beagle_5.5_17Dec24.pdf).
+For each mode, refine the two leading distinct map choices over clustering
+distances of 0, 0.0005 and 0.005 cM, 1,600 and 4,800 imputation states and
+the default mismatch model or fixed probabilities of 0.0001, 0.001 and 0.01
+where applicable. The phased optimum reached the mismatch boundary, so
+we extended the search at 1× NAM, 1,600 states and 0.0005 cM. Cross Ne
+of 300k, 1M and 3M with mismatch probabilities of 0.02, 0.04 and 0.08,
+then Ne of 3M and 10M with 0.08, 0.12 and 0.2 in both modes.
+Recheck the selected setting and defaults at seeds 74
+and 75. Treat Ne as a tuning parameter, since changing the map scale
+also changes expected switching.
+
+Check sample order, all positions, REF and ALT, and typed dosages before
+scoring DS at the 96,156 untyped sites. See `tuning/beagle/ranking.csv`
+for individual trials and `summary.json` for the seed replicates.
+After the initial screens and baseline tsls grid finish, run
+
+```bash
+uv run --no-project --python work/a2/bin/python python scripts/pilot_crossfit.py ../rice-data/run/dev
+```
+
+Use the same five folds of ten accessions for each method. Select by RMSE
+on the other 40, then pool the held-out squared errors. Only the prespecified
+screens enter this comparison, since adaptive settings used all 50 targets.
+The folds separate tuning labels, while the unphased targets are still
+phased jointly from observed genotypes. Results in `tuning/beagle/crossfit.json`
+apply to the chr2 pilot with clean WGS markers. Independent accuracy on
+the real array pairs remains to be measured.
+
+After tuning, run `bash scripts/arm-beagle.sh` on the 128-core VM.
+Each worker waits for its arm to validate before building a separate
+reference and applying the selected settings at seed 73. Keep the pilot
+directory unchanged while the workers run. Results go to
+`tuning/beagle/<arm>/results.json`. These runs reuse the masked panel
+and overlap the pilot on chr2. Treat them as transfer checks.
+
+[Aggregate pilot results](results/pilot-100k/README.md) include all
+candidate settings and the selected settings for each held-out fold.
