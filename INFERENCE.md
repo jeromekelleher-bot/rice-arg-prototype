@@ -244,3 +244,28 @@ Findings from the chr2 pilots include [VCZ sample selection](https://github.com/
 [checkpoint volume](https://github.com/tskit-dev/tsinfer/issues/1228) and
 [Viterbi parent walks](https://github.com/tskit-dev/tsls/issues/40).
 The Viterbi profile used tsls 0.1.0a1. Recheck against main before tuning.
+
+## Does the map help ancestor matching?
+
+Once the five a2 sample treatments have passed donor validation, run
+`nice -n 12 bash scripts/ancestor-maps.sh`. This pilot does not change the
+full-arm queue. The four non-default maps use the same chr2 100K generated
+ancestors. Each starts a new match through group 4182 with a map for
+`ancestors`. Two independent sample runs use that checkpoint and the same
+mismatch value. All stages use tsls 0.1.0a2. The original default and
+sample-only treatments supply the controls, giving 13 distinct ARGs.
+
+| Comparison | Reference | Change |
+|---|---|---|
+| Default sample model | Default at both stages | Map only for ancestors |
+| Mapped sample model | Map only for samples | Same map at both stages |
+
+For each row, subtract the reference RMSE from the changed RMSE. A
+negative difference favours the map for ancestor matching. Report both
+all untyped sites and the subset variable among the 50 targets. Use
+`tuning/a2/stages/<map>/effects.csv` for the estimates, number of diploids
+improved and 95% percentile intervals from 10,000 paired diploid resamples.
+These intervals describe sensitivity to the target panel at this locus.
+They do not measure variation across loci or correct for related targets
+or multiple comparisons. A small or imprecise difference alone cannot
+establish equivalence.
