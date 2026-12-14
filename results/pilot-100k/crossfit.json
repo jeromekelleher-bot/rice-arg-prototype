@@ -1,0 +1,38 @@
+{
+  "phased": {
+    "selected": [
+      "phased-nam-1-1000000-None-1600-0.005-73",
+      "phased-nam-1-1000000-None-1600-0.005-73",
+      "phased-nam-1-1000000-None-1600-0.005-73",
+      "phased-nam-1-1000000-None-1600-0.005-73",
+      "phased-nam-1-1000000-None-1600-0.005-73"
+    ],
+    "dosage_rmse": 0.07303855770938775,
+    "variable_rmse": 0.18950931065399523,
+    "candidates": 25
+  },
+  "unphased": {
+    "selected": [
+      "unphased-uniform-10000000-None-1600-0.005-73",
+      "unphased-nam-1-10000000-None-1600-0.005-73",
+      "unphased-uniform-10000000-None-1600-0.005-73",
+      "unphased-uniform-10000000-None-1600-0.005-73",
+      "unphased-uniform-10000000-None-1600-0.005-73"
+    ],
+    "dosage_rmse": 0.07323178843614045,
+    "variable_rmse": 0.19074203509192963,
+    "candidates": 30
+  },
+  "tsls": {
+    "selected": [
+      "tree_nodes-1e-05-0.001",
+      "tree_nodes-1e-05-0.001",
+      "tree_nodes-1e-05-0.001",
+      "tree_nodes-1e-05-0.001",
+      "tree_nodes-1e-05-0.03"
+    ],
+    "dosage_rmse": 0.07403338736970892,
+    "variable_rmse": 0.1900875126647073,
+    "candidates": 11
+  }
+}
