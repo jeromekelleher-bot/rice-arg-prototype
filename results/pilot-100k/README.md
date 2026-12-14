@@ -1,5 +1,7 @@
 # Rice chr2 imputation pilot
 
+See the [subtree selection and weighted copying prototype](subtrees/README.md) for the follow-up experiments on the same panel.
+
 The [protocol](../../INFERENCE.md#beagle-55-pilot) masks 96,156 of 97,959 sites
 for 50 WGS accessions, using 18,935 other diploids as donors. The 50 paired
 HDRA/WGS accessions were excluded throughout. Lower dosage RMSE is better.

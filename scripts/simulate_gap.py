@@ -10,7 +10,7 @@ import tsls
 from leaf_ls import posterior
 
 
-def replicate(seed):
+def references(seed):
     rng = np.random.default_rng(seed)
     n = 128
     anc = msprime.sim_ancestry(
@@ -33,6 +33,11 @@ def replicate(seed):
     np.testing.assert_array_equal(inferred.sites_position, true.sites_position)
     np.testing.assert_array_equal(inferred.genotype_matrix(), donor)
     alleles = [("0", "1")] * true.num_sites
+    return rng, n, truth, true, inferred, donor, alleles, full
+
+
+def replicate(seed):
+    rng, n, truth, true, inferred, donor, alleles, _ = references(seed)
     engines = {
         key: tsls.AlleleProbabilities(
             tsls.Index(ts, alleles=alleles), model="tree_nodes"
