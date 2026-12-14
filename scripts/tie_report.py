@@ -11,6 +11,7 @@ from path_summary import column, comparison, read
 
 def summarize():
     rows = []
+    contrasts = []
     for stem in ("probe", "central", "residual", "validate"):
         for path in sorted(results.glob(stem + "-*.csv")):
             raw = read(path.stem)
@@ -36,6 +37,20 @@ def summarize():
                         ),
                     }
                 )
+            if stem == "validate":
+                for reference in ("stock", "random"):
+                    medoid = [r for r in raw if r["policy"] == "medoid"]
+                    other = [r for r in raw if r["policy"] == reference]
+                    contrasts.append(
+                        {
+                            "experiment": path.stem,
+                            "reference": reference,
+                            **comparison(
+                                column(medoid, "errors"), column(other, "errors")
+                            ),
+                        }
+                    )
+    write("medoid_comparisons", contrasts)
     write("tie_summary", rows)
 
 

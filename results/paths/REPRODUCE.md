@@ -60,6 +60,7 @@ do
     rice_python scripts/tie_transfer.py "$arm"
     PYTHONPATH="$native" rice_python scripts/tie_experiment.py --arm "$arm" --seed 774 --workers 2
 done
+PYTHONPATH="$native" rice_python scripts/tie_benchmark.py
 PYTHONPATH="$native" WORKERS=3 bash scripts/path_sweep.sh medoid
 rice_python scripts/tie_report.py
 ```

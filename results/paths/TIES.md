@@ -1,5 +1,7 @@
 # Which optimal donor should Viterbi choose?
 
+**The tree medoid reduced prediction errors on all six follow-up checks.** Across four new pilot masks the reductions relative to default ranged from 9.7% to 12.0%. The reductions were 5.8% and 8.3% on the two chromosome 3 windows. Median paired CPU cost rose 3.8% on the pilot. We recommend an opt-in traceback policy because better masked prediction did not translate into stronger broad population agreement.
+
 The imputation model changes the transition probabilities. This experiment keeps the original all-nodes model and changes only the choice among exactly equal optimal costs. We use 100 haplotypes from the 50 diploids excluded from inference. The pilot has 97,845 inference sites. The shared discovery mask hides 9,784 of them per haplotype. We evaluate donor alleles before adding corrective mutations.
 
 ## Localising the difference
@@ -41,3 +43,31 @@ The rule represents the local uniform draw under tree distance. It does not samp
 The discovery mask was used to develop this rule. We then held the implementation fixed and changed masks and genomic intervals. On chromosome 2 we repeated the exercise at 10%, 5% and 20% missingness. On each chromosome 3 arm we took the central 100,000 inference sites of the last ancestor-only checkpoint and hid 10%. We retained all node IDs, including inactive nodes, to preserve the denominator of the all-nodes model. These are window matches with fresh starts. The left arm uses group 7906 at [9,810,111, 11,412,510) and the right arm group 10601 at [26,520,010, 27,916,479). The same pilot physical recombination rate and mismatch probability were used throughout.
 
 [Paired comparisons](tie_summary.csv) use 10,000 bootstrap resamples of the 50 diploids within each experiment. Intervals describe variation across accessions conditional on the panel, mask and seed schedule. The masks overlap and the windows use the same accessions. Interpret them as sensitivity checks within this cohort. FN and FP refer to the mutation-derived state, which need not be ALT. The age column is the mean inferred donor time over hidden calls.
+
+## Replication
+
+| Window and mask seed | Hidden fraction | Default errors | Seeded errors | Medoid errors | Medoid minus default per diploid, 95% interval |
+|---|---:|---:|---:|---:|---:|
+| Chr2 pilot, 42 (discovery) | 10% | 1,818 | 1,692 | 1,575 | −4.86 [−6.66, −3.28] |
+| Chr2 pilot, 137 | 10% | 1,751 | 1,657 | 1,548 | −4.06 [−5.36, −2.92] |
+| Chr2 pilot, 284 | 10% | 1,766 | 1,669 | 1,595 | −3.42 [−5.10, −2.02] |
+| Chr2 pilot, 517 | 5% | 999 | 927 | 879 | −2.40 [−3.46, −1.48] |
+| Chr2 pilot, 729 | 20% | 3,774 | 3,489 | 3,363 | −8.22 [−11.40, −5.48] |
+| Chr3 left, 774 | 10% | 2,012 | 1,935 | 1,895 | −2.34 [−3.68, −1.16] |
+| Chr3 right, 774 | 10% | 2,008 | 1,902 | 1,841 | −3.34 [−4.80, −2.08] |
+
+[Comparisons with both alternatives](medoid_comparisons.csv) are paired within mask. For example, on chr3 left the difference relative to a seeded draw was −0.80 [−1.78, 0.08] errors per diploid. This comparison is less conclusive than the one with default traceback. Seeded results in the validation table use one draw per haplotype with seeds 1–100. Each cell counts errors across the entire cohort.
+
+### Runtime
+
+We warmed one native matcher with each policy and [rotated all six orderings](tie_benchmark.csv) over 24 pilot queries in one thread. Median thread CPU was 0.649 s for default, 0.655 s for seeded and 0.660 s for medoid. The median of paired medoid/default time ratios was 1.038. This experiment measures the incremental cost on the rice pilot. Other work ran simultaneously on the VM. Trees with many ties may require substantially more work.
+
+### Repeated ablations
+
+With the same three seed schedules in each control, the full draws made 1,692, 1,666 and 1,667 errors. The [repeated ablations](tie_repeats.csv) gave 1,813, 1,815 and 1,812 when only the endpoint was random, and 1,681, 1,666 and 1,697 when only the predecessors were random. Sampling among listed representatives gave 1,778, 1,766 and 1,781. Although the seed schedules match, the policies can consume different numbers of draws. The repeated differences support the predecessor and region-size explanation.
+
+### What changes in the inferred sample paths?
+
+We passed the medoid paths back through the same tsinfer sample-group extension as the existing controls and verified every reconstructed allele. The [masked run](paths-medoid-masked.csv) gave 1,575 errors, matching native decoding. The [complete WGS run](paths-medoid-full.csv) had 6,192 switches and 253 observed mismatches, the same totals as stock. At the broad population split, [medoid paths](held-medoid-full.csv) had 4,917 assignable switches with 88.45% same-label flanks, compared with [4,841 and 91.18% for stock](held-stock-full.csv) and [4,986 and 87.79% for seeded](held-seeded-full.csv). The position and focal-group conditioned expectation also changed, from 89.97% to 87.25%. Both methods sit about 1.2 percentage points above their respective expectations. The counts and composition of assigned switches change with the policy, limiting interpretation of raw agreement.
+
+These experiments test final sample placement on existing ancestors. Hidden-allele prediction improves, but there is no ground truth here for recombination locations or the inferred ancestral topology. Keep the rule optional.

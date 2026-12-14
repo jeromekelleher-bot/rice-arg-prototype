@@ -43,6 +43,6 @@ We independently replayed the first set of seeds through tsinfer, checked every 
 
 ## What to take forward
 
-Keep the clade process as an imputation candidate. For tsinfer, retain stock matching while investigating how much genealogy is identifiable among equally scoring paths. A useful next test would compare inferred parent changes against known local ancestry in simulations, with tie policy held constant. The rice analysis has no true breakpoints and changes only final sample placement on an existing ancestor checkpoint. The [four-arm population audit](POPULATION.md) provides a separate descriptive check on existing matches.
+Use the clade process for posterior imputation. For tsinfer, keep the current default and consider the [optional tree medoid](TIES.md) for masked prediction. A useful next test would compare inferred parent changes against known local ancestry in simulations, with tie policy held constant. The rice analysis has no true breakpoints and changes only final sample placement on an existing ancestor checkpoint. The [four-arm population audit](POPULATION.md) provides a separate descriptive check on existing matches.
 
 The C++ reference Viterbi decoder took about 9.4 median CPU seconds per pilot haplotype versus 0.57 for stock tsls, excluding shared index construction. It stores a 5.7 GB preorder cache. The prototype was built to check the model before committing to a compressed production implementation. Given the prediction results, performance work focused on the imputation kernel.
