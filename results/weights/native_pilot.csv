@@ -1,0 +1,4 @@
+arm,method,haplotypes,max_abs_error,rmse
+chr2-100000-t12,ibs-fixed-tree_nodes,95,4.656613e-10,0.06927944111805157
+chr2-100000-t12,ibs-pool1-tree_nodes,95,9.094947e-13,0.07196297553115584
+chr2-100000-t12,ibs-union-tree_nodes,95,1.1641532e-10,0.0694751296108782

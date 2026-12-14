@@ -47,6 +47,7 @@ def verify_arms():
     rows = []
     times = []
     controls = []
+    sensitivity = []
     for arm in arms:
         data, _, _, _, inv = inputs(arm)
         for suffix in ["", "-rematch"] if arm in arms[1:3] else [""]:
@@ -71,6 +72,28 @@ def verify_arms():
                             **info,
                         }
                     )
+                if mode == "uniform":
+                    all_mse = []
+                    for j, (a, b) in enumerate(inv.reshape(-1, 2)):
+                        if (
+                            not (folder / f"{a}.npy").exists()
+                            or not (folder / f"{b}.npy").exists()
+                        ):
+                            break
+                        error = (
+                            np.load(folder / f"{a}.npy")
+                            + np.load(folder / f"{b}.npy")
+                            - data["truth"][j]
+                        )
+                        all_mse.append((error[~data["typed"]] ** 2).mean(dtype=float))
+                    if len(all_mse) == 50:
+                        sensitivity.append(
+                            {
+                                "arm": arm,
+                                "panel": "rematched" if suffix else "original",
+                                "rmse": np.sqrt(np.mean(all_mse)),
+                            }
+                        )
                 a, b = inv[:2]
                 y = data["truth"][0]
                 delta = np.load(folder / f"{a}.npy") + np.load(folder / f"{b}.npy") - y
@@ -83,6 +106,8 @@ def verify_arms():
                         ),
                     }
                 )
+    if sensitivity:
+        write("uniform", sensitivity)
     write("native_arms", rows)
     write("native_costs", times)
     write("rematch", controls)
