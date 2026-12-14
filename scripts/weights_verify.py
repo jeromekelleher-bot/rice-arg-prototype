@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 from weights_inputs import arms
-from weights_metrics import write
+from weights_metrics import comparisons, write
 from weights_run import base, inputs, pilot, root
 from weights_tune import results
 
@@ -48,6 +48,7 @@ def verify_arms():
     times = []
     controls = []
     sensitivity = []
+    errors = {}
     for arm in arms:
         data, _, _, _, inv = inputs(arm)
         for suffix in ["", "-rematch"] if arm in arms[1:3] else [""]:
@@ -87,6 +88,8 @@ def verify_arms():
                         )
                         all_mse.append((error[~data["typed"]] ** 2).mean(dtype=float))
                     if len(all_mse) == 50:
+                        key = "rematched" if suffix else "baseline"
+                        errors.setdefault(arm, {})[key] = np.asarray(all_mse)
                         sensitivity.append(
                             {
                                 "arm": arm,
@@ -108,6 +111,9 @@ def verify_arms():
                 )
     if sensitivity:
         write("uniform", sensitivity)
+    paired = comparisons(errors)
+    if paired:
+        write("uniform_rematch", paired)
     write("native_arms", rows)
     write("native_costs", times)
     write("rematch", controls)

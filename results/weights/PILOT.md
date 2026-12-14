@@ -10,6 +10,8 @@ Yes for the sample-only model. On the [100K pilot](../pilot-100k/subtrees/README
 | Weight proportional to selection count | **0.069279** | 4.7e-10 |
 | Phased Beagle | 0.069951 | |
 
+At these matched rates, giving every sample equal weight while excluding internal nodes gave 0.072725 in the [earlier exact sample calculation](../pilot-100k/gap/README.md). Removing internal nodes accounts for 0.000183 of the 0.003629 improvement here. Favoring IBS donors among the samples accounts for the remaining 0.003446, about 95% along this sequence of changes.
+
 The equal-weight and Beagle controls come from the [gap study](../pilot-100k/gap/README.md). [Native checks](native_pilot.csv) compare float32 predictions with the independent marker bridge. The final checkpoint build repeated the comparison at double precision against saved float32 outputs for the first diploid, including a 10% background mixture. The [maximum differences](confirmation.csv) were below 3e-8. Rebuilding the IBS selector with packed genotypes reproduced every pilot donor ID. Clade thinning uses a separate random stream in the full-arm driver, so pilot and arm seed labels refer to the same rule with different random draws.
 
 ## What changes in the model?
