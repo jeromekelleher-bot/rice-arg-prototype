@@ -54,7 +54,7 @@ The reduction change is specific to one clade scale. It limits averaging to the 
 
 ## Native replication
 
-Use an independent tsls checkout of [PR #43](https://github.com/tskit-dev/tsls/pull/43), revision c154b69, with its tskit submodule. The commands below assume the Python 3.12 environment used for the pilot and a sibling tsls checkout. First generate the reference predictions above, including both rematches. The native run writes scratch probabilities to work/native.
+Use an independent tsls checkout of [PR #43](https://github.com/tskit-dev/tsls/pull/43), revision 12df495 (the original runs began at c154b69, before a diagnostic-only change), with its tskit submodule. The commands below assume the Python 3.12 environment used for the pilot and a sibling tsls checkout. First generate the reference predictions above, including both rematches. The native run writes scratch probabilities to work/native.
 
 ```bash
 tsls_dir=$(realpath ../../tskit-dev/tsls)

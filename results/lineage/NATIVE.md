@@ -1,5 +1,7 @@
 # Native imputation validation
 
+**All 90,209,465 haploid predictions agreed with the frozen prototype within 3 × 10⁻⁸.** This includes the pilot, four full-length arms and two rematched references. That discrepancy is consistent with the precision of the saved float32 predictions.
+
 [tsls PR #43](https://github.com/tskit-dev/tsls/pull/43) implements the two-clock model on upstream/main. It reads a tsls index, builds its own clades and allele carriers from the actual tree sequence, and needs no research caches for prediction. The frozen prototype's float32 predictions are used only for validation. The native implementation also handles recurrent mutations, multiallelic observations, internal or isolated samples, forests and panels above the prototype's 65,535-sample limit.
 
 ```python
