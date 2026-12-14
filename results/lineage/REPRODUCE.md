@@ -20,6 +20,7 @@ rice_python scripts/lineage_controls.py
 rice_python scripts/lineage_nested.py
 rice_python scripts/lineage_summary.py
 rice_python scripts/lineage_transfer.py
+rice_python scripts/lineage_accessions.py
 ```
 
 The transfer program prepares each arm in turn. Use --workers 1 to reduce memory or --report-only to regenerate tables from finished predictions. Each model directory encodes K, global multiplier, local multiplier and mismatch probability in that order. K = 0 denotes uniform sample copying. The random suffix denotes shuffled sample identities. The nested label denotes five simultaneous clade sizes with equal shares of the local rate.
