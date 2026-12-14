@@ -34,11 +34,7 @@ def comparison(x, baseline):
 def summary():
     totals = []
     pairs = []
-    methods = [
-        m
-        for m in models
-        if m != "split" or (results / "paths-split-masked.csv").exists()
-    ]
+    methods = list(models)
     for mode in ["full", "masked"]:
         tables = {method: read("paths-" + method + "-" + mode) for method in methods}
         for m, rows in tables.items():
@@ -60,8 +56,8 @@ def summary():
                     "median_cpu_s": np.median(column(rows, "cpu")),
                 }
             )
-            for candidate in ["local", "split"]:
-                if m == candidate or candidate not in methods:
+            for candidate in ["local", "split", "seeded"]:
+                if m == candidate:
                     continue
                 for metric in ["switches", "mutations"] + (
                     ["errors"] if hidden else []
@@ -81,6 +77,12 @@ def summary():
             column(tables["stock"], "score") - column(tables["uniform"], "score")
         )
         assert delta.max() < 1e-6
+        np.testing.assert_allclose(
+            column(tables["seeded"], "score"),
+            column(tables["stock"], "score"),
+            rtol=0,
+            atol=1e-6,
+        )
         print(mode, "max score difference", delta.max())
     write("viterbi", totals)
     write("paired", pairs)

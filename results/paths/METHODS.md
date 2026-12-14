@@ -42,3 +42,7 @@ A second, stricter diagnostic asks whether **one subtree in the receiving tree**
 After inspecting full-data switch counts we added one descriptive control. Interpolate the log global multiplier between stock and 3.1 to match the total of 6,385 switches in the local model. The resulting multiplier is 3.1 raised to (6385 − 6192) / (6540 − 6192). Use it unchanged in the masked comparison. This sensitivity check uses the complete sample paths to choose its rate and is not an independent tuning experiment.
 
 One additional sensitivity test assigns g = 0.1 and ℓ = 0.9. This retains the stock total refresh hazard while moving 90% of it into local transitions. We added this comparison after inspecting the transferred model's prediction errors. The total hazard differs from the effective donor-change rate because self-refresh is possible.
+
+## Tied paths
+
+The new decoder visits active donors in preorder and retains the first maximizing predecessor, preferring a stay on ties. Stock tsls uses its own ordering. Compare their optimal scores under the identical uniform model using the same evaluator on both paths. Scores omit initial and emission factors common to all paths for one input. We also rerun stock Viterbi five times on the masked queries with distinct seeds 1–500. Each traceback draws among optimal final donors and optimal predecessors at ties. These are local tie choices. They do not sample the posterior over paths or imply equal probability for every optimal path.

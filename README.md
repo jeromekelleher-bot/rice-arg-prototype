@@ -1,6 +1,6 @@
 # Rice ARG prototype
 
-See [ARG-conditioned copying](results/lineage/README.md) for a generative imputation model, population checks and Viterbi experiments.
+See [ARG-conditioned copying](results/lineage/README.md) for a generative imputation model and [Viterbi sample matching](results/paths/README.md) for experiments on tsinfer paths and population structure.
 
 See [weighted copying on the rice ARGs](results/weights/README.md) for the tsls implementation checks and comparison with phased Beagle.
 
