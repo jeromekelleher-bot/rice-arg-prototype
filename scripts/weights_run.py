@@ -51,7 +51,10 @@ def schedule(idx, panel, centers, pos, mode, cm):
     genetic = np.interp(centers, pos, cm)
     if mode.startswith("cm"):
         radius = float(mode[2:]) / 2
-    for j in range(len(starts)):
+    # Empty intervals between site indexes do not take a transition. Keep
+    # their votes in the pool and apply the last row at coincident starts.
+    used = np.flatnonzero(np.diff(np.r_[starts, len(pos)]) > 0)
+    for j in used:
         a = np.clip(j - width // 2, 0, len(panel) - width)
         block = panel[a : a + width]
         if mode.startswith("cm"):
@@ -65,7 +68,7 @@ def schedule(idx, panel, centers, pos, mode, cm):
             ids.extend(extra)
             values.extend(np.full(len(extra), mix / len(samples)))
         offsets.append(len(ids))
-    return tsls.CopyingWeights(idx, starts, offsets, ids, values)
+    return tsls.CopyingWeights(idx, starts[used], offsets, ids, values)
 
 
 def inputs(arm):

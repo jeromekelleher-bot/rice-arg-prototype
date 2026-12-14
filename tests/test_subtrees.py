@@ -216,3 +216,24 @@ class TestCheckpointBridge:
             right = stay * right + (1 - stay) * (pi[j] @ right)
             right /= right.sum()
         np.testing.assert_allclose(p, expected, atol=1e-12)
+
+
+def test_empty_schedule_intervals(monkeypatch):
+    from types import SimpleNamespace
+
+    import weights_run as runner
+
+    idx = SimpleNamespace(ts=SimpleNamespace(samples=lambda: np.arange(5) + 10))
+    monkeypatch.setattr(runner.tsls, "CopyingWeights", lambda *a: a, raising=False)
+    _, starts, offsets, ids, weights = runner.schedule(
+        idx,
+        np.arange(5)[:, None],
+        np.arange(5) * 2,
+        np.array([0, 10]),
+        "pool3",
+        np.array([0.0, 0.1]),
+    )
+    np.testing.assert_array_equal(starts, [0, 1])
+    np.testing.assert_array_equal(offsets, [0, 3, 6])
+    np.testing.assert_array_equal(ids, [10, 11, 12, 12, 13, 14])
+    np.testing.assert_allclose(weights, 1 / 3)
