@@ -21,7 +21,7 @@ def events(ts, labels, external=False):
     capacity = int(np.count_nonzero(ts.edges_child >= query))
     samples = np.empty(capacity, dtype="i4")
     positions = np.empty_like(samples)
-    sides = np.empty((capacity, 3, 2), dtype="i1")
+    sides = np.empty((capacity, 3, 3), dtype="i1")
     lib = ctypes.CDLL(str(cache / "groups.so")).changes
     lib.argtypes = (
         [ctypes.c_int] * 5
@@ -70,10 +70,11 @@ def expected(a, b, block, k):
 def summarize(name, samples, positions, sides, labels):
     rows = []
     for i, k in enumerate(counts):
-        both = (sides[:, i] >= 0).all(1)
+        common = sides[:, i, 2]
+        both = (sides[:, i, :2] >= 0).all(1)
         if not both.any():
             continue
-        a, b = sides[both, i].T
+        a, b = sides[both, i, :2].T
         a = a.astype("i4")
         b = b.astype("i4")
         focal = labels[i, samples[both]]
@@ -83,6 +84,9 @@ def summarize(name, samples, positions, sides, labels):
                 "name": name,
                 "k": k,
                 "total": len(samples),
+                "parents_present": int(np.count_nonzero(common != -2)),
+                "enclosing_group": int(np.count_nonzero(common >= 0)),
+                "enclosing_focal": int(np.count_nonzero(common == labels[i, samples])),
                 "assigned": len(a),
                 "within": np.mean(a == b),
                 "both_focal": np.mean((a == focal) & (b == focal)),

@@ -21,11 +21,10 @@ extern "C" int changes(int nodes, int edges, int first, int refs, int query,
         c[3 + labels[refs + i]] = 1;
         c[8 + labels[2 * refs + i]] = 1;
     }
-    auto annotate = [&](int u) {
+    auto annotate = [&](int u, int p) {
         // Count other reference haplotypes, excluding both phases of this accession.
         bool reference = u < first + refs;
         int other = first + ((u - first) ^ 1);
-        int p = parent[u];
         while (p >= 0) {
             int removed = 0;
             if (reference) {
@@ -80,7 +79,7 @@ extern "C" int changes(int nodes, int edges, int first, int refs, int query,
             int u = ch[rem[j]];
             if (u >= query) {
                 old[u] = parent[u];
-                before[u] = annotate(u);
+                before[u] = annotate(u, parent[u]);
             }
         }
         while (b < end) {
@@ -100,10 +99,27 @@ extern "C" int changes(int nodes, int edges, int first, int refs, int query,
                     return -1;
                 samples[out] = u - query;
                 positions[out] = int(x);
-                auto after = annotate(u);
+                auto after = annotate(u, parent[u]);
+                // In the receiving tree, can one population-enriched clade
+                // enclose both parents? An absent predecessor gives no MRCA.
+                int p = old[u], q = parent[u], depth = 0;
+                for (int v = p; v >= 0; v = parent[v])
+                    depth++;
+                for (int v = q; v >= 0; v = parent[v])
+                    depth--;
+                for (; depth > 0; depth--)
+                    p = parent[p];
+                for (; depth < 0; depth++)
+                    q = parent[q];
+                while (p != q) {
+                    p = parent[p];
+                    q = parent[q];
+                }
+                Side common = p < 0 ? Side{-2, -2, -2} : annotate(u, p);
                 for (int t = 0; t < 3; t++) {
-                    sides[6 * out + 2 * t] = before[u][t];
-                    sides[6 * out + 2 * t + 1] = after[t];
+                    sides[9 * out + 3 * t] = before[u][t];
+                    sides[9 * out + 3 * t + 1] = after[t];
+                    sides[9 * out + 3 * t + 2] = common[t];
                 }
                 out++;
             }

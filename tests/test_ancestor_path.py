@@ -134,6 +134,7 @@ class TestPopulation:
         np.testing.assert_array_equal(np.sort(samples), [0, 0, 1, 1])
         np.testing.assert_array_equal(pos, [1, 1, 2, 2])
         np.testing.assert_array_equal(
-            sides,
+            sides[:, :, :2],
             np.repeat(np.array([[[0, 1]], [[0, 1]], [[1, 0]], [[1, 0]]]), 3, axis=1),
         )
+        np.testing.assert_array_equal(sides[:, :, 2], -1)
