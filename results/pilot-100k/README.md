@@ -38,3 +38,7 @@ use the baseline ARG. The [sample matching experiment](sample-maps.csv)
 varies the tsinfer sample matching map with fixed ancestors and fixed
 downstream tsls settings. Uniform lowered RMSE by just 0.00000275 against
 default. These rows give no evidence about maps in ancestor matching.
+
+The [four-arm report](../rice-arms/README.md) adds the controlled
+ancestor-matching comparisons, both threading experiments and transfer
+of the selected imputation settings to chr2 and chr3.

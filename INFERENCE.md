@@ -1,8 +1,10 @@
 # Development tsinfer runs
 
+The [completed four-arm analysis](results/rice-arms/README.md) records the results, interpretation and limitations of these runs.
+
 Use Python 3.12 with a recursive checkout of tskit-dev/tsinfer at
 `06584833ee1ab8ae91f7277bd4c6d1e672d293e7`. This environment is for inference.
-The downstream imputation experiments have separate dependencies and expect
+The earlier prototype experiments have separate dependencies and expect
 the older, unfiltered sample and site order.
 
 ```bash
@@ -140,7 +142,7 @@ even when its inferred ancestry covers a single arm. Check
 
 ## Sample rematching and imputation with tsls 0.1.0a2
 
-The running baselines keep their original tsinfer and tsls 0.1.0a1 environment.
+The completed baselines used their original tsinfer and tsls 0.1.0a1 environment.
 Use a separate checkout and environment for subsequent experiments. The
 pinned tsinfer commit contains the tsls API migration. The existing
 `run-arms.sh` calls the tuning queue when all arms validate. The queue
@@ -243,7 +245,9 @@ Findings from the chr2 pilots include [VCZ sample selection](https://github.com/
 [serial descriptor generation](https://github.com/tskit-dev/tsinfer/issues/1230),
 [checkpoint volume](https://github.com/tskit-dev/tsinfer/issues/1228) and
 [Viterbi parent walks](https://github.com/tskit-dev/tsls/issues/40).
-The Viterbi profile used tsls 0.1.0a1. Recheck against main before tuning.
+The original Viterbi profile used tsls 0.1.0a1. The rematch profiles used
+0.1.0a2. Also see [serial matcher setup](https://github.com/tskit-dev/tsinfer/issues/1231)
+and [AlleleProbabilities slot scans](https://github.com/tskit-dev/tsls/issues/41).
 
 ## Does the map help ancestor matching?
 
