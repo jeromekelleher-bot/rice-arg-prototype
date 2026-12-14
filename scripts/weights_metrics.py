@@ -70,7 +70,7 @@ def comparisons(errors):
     return pairs
 
 
-def score(arm, methods):
+def score(arm, methods, load_dosage=dosage):
     data, _panels, cm, _, inv = inputs(arm)
     mask = ~data["typed"]
     typed = cm[~mask]
@@ -99,7 +99,7 @@ def score(arm, methods):
     calibration = []
     errors = {}
     for method in methods:
-        p = dosage(arm, method, inv)
+        p = load_dosage(arm, method, inv)
         assert p.shape == y.shape and p.min() >= -1e-6 and p.max() <= 2.000001
         totals = np.zeros(len(mask))
         matches = np.zeros(len(mask))
