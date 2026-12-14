@@ -1,5 +1,7 @@
 # Imputation by switching within local ARG clades
 
+See also the [native tsls validation](NATIVE.md) and [implementation PR](https://github.com/tskit-dev/tsls/pull/43).
+
 **Two-scale copying met the prespecified 1% relative RMSE target.** On the three transfer arms its RMSE was **0.081769** versus **0.082259** for tuned phased Beagle. The ratio was **0.9940** with a paired 95% bootstrap interval of **0.9867 to 1.0023**. The upper endpoint is below the 1.01 margin. The interval includes equality, so these results support comparable performance. The conclusion applies to this panel, marker mask and accession mix.
 
 ## What changes in the model?

@@ -51,3 +51,20 @@ rice_python scripts/lineage_benchmark.py --arm chr2-right-t40 --n 4 --save
 ```
 
 The reduction change is specific to one clade scale. It limits averaging to the occupied label range, reuses counts across consecutive half intervals with the same partition and retains forward clade means during reverse replay. The generic multi-scale calculation is still the reference for nested partitions.
+
+## Native replication
+
+Use an independent tsls checkout of [PR #43](https://github.com/tskit-dev/tsls/pull/43), revision c154b69, with its tskit submodule. The commands below assume the Python 3.12 environment used for the pilot and a sibling tsls checkout. First generate the reference predictions above, including both rematches. The native run writes scratch probabilities to work/native.
+
+```bash
+tsls_dir=$(realpath ../../tskit-dev/tsls)
+(cd "$tsls_dir" && uv sync --python 3.12 --group test --reinstall-package tsls)
+PYTHONPATH="$tsls_dir" rice_python scripts/native_clade.py
+for arm in chr2-right-t40 chr3-left-t34 chr3-right-t30 chr2-left-t24 chr2-right-t40-rematch chr3-left-t34-rematch
+do
+    PYTHONPATH="$tsls_dir" rice_python scripts/native_clade.py "$arm" --limit 5
+done
+rice_python scripts/tie_report.py
+```
+
+Omit the limit to check all 50 diploids on an arm. The report script also summarises the tie experiments if present.

@@ -1,5 +1,7 @@
 # Does local copying improve tsinfer sample paths?
 
+The [tie investigation](TIES.md) follows up the seeded result with a deterministic tree medoid and new masks.
+
 **The clade transition changes the inferred paths substantially. We found no improvement in held-out allele prediction from using it in Viterbi.** The same idea [worked well for posterior imputation](../lineage/README.md). These are different inference problems. Viterbi selects one complete path through ancestral nodes. Imputation averages over paths through continuously present reference samples.
 
 ## What was tested

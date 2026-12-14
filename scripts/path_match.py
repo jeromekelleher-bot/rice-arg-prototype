@@ -15,6 +15,7 @@ from tsinfer.matching import recombination_probabilities
 mu = 1e-20
 models = {
     "stock": (1, 0),
+    "medoid": (1, 0),
     "seeded": (1, 0),
     "uniform": (1, 0),
     "slow": (0.1, 0),
@@ -33,8 +34,9 @@ def recombination(pos):
     )
 
 
-def decode(hmm, h, pos, r, seed):
-    match = hmm.run(h, r, mu, seed=seed)
+def decode(hmm, h, pos, r, seed, *, medoid=False):
+    options = {"tie_break": "medoid"} if medoid else {"seed": seed}
+    match = hmm.run(h, r, mu, **options)
     order = np.argsort(match.left)
     idx = order[np.searchsorted(match.left[order], pos, side="right") - 1]
     assert np.all((match.left[idx] <= pos) & (pos < match.right[idx]))
@@ -59,7 +61,7 @@ def run(method, mask, limit, workers):
     q, pos = query_data(mask)
     r = recombination(pos)
     g, l = models[method]
-    stock = method in ["stock", "slow", "fast", "matched", "seeded"]
+    stock = method in ["stock", "medoid", "slow", "fast", "matched", "seeded"]
     if stock:
         ts = checkpoint()
         native = tsls.Index(ts, alleles=np.asarray(allele_table(ts), dtype=object))
@@ -76,7 +78,12 @@ def run(method, mask, limit, workers):
         begin = time.thread_time()
         if stock:
             answer = decode(
-                local.engine, q[j], pos, r, j + 1 if method == "seeded" else None
+                local.engine,
+                q[j],
+                pos,
+                r,
+                j + 1 if method == "seeded" else None,
+                medoid=method == "medoid",
             )
         else:
             answer = index.decode(q[j], r, g, l, mu)

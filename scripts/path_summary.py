@@ -34,7 +34,8 @@ def comparison(x, baseline):
 def summary():
     totals = []
     pairs = []
-    methods = list(models)
+    # Keep the original sweep reproducible with the released tsls.
+    methods = [m for m in models if m != "medoid"]
     for mode in ["full", "masked"]:
         tables = {method: read("paths-" + method + "-" + mode) for method in methods}
         for m, rows in tables.items():
