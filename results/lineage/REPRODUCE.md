@@ -39,3 +39,15 @@ Use the first 10 accessions of the chr2 pilot and the distal 100,000 retained si
 Each design uses 10 msprime replicates (seeds 41–50) of 250 kb with effective size 10,000, recombination 10⁻⁸ and binary mutation rate 2 × 10⁻⁸ per bp. The split design samples equally from two populations separated 5,000 generations ago. Hold out 12 diploids before simplifying and inferring a donor ARG for the 128 remaining haplotypes. Require identical donor genotypes on true and inferred trees. Retain sites variable in donors and observe 100 randomly sampled markers with frequency between 10% and 90%. Apply the same mask on both ARGs.
 
 Use base hazard 4 × 10⁻⁴ / 128 per bp and mismatch 0.01. Compare global multipliers 0.3, 1 and 3 under uniform copying, and 0.3 or 1 with local rates 1 or 3 for K = 8 or 32. Aggregate replicate MSE equally, resampling paired replicates for intervals. These small simulations check the mechanism under two demographic histories. They do not reproduce the rice demography or marker design.
+
+## Timing the single-cut optimisation
+
+The arm study used the original kernel before optimising reductions. For the paired optimisation benchmark compile both revisions with the same flags on the same host. The baseline C++ source is in the first prototype commit. The same Python driver calls both libraries, alternating which runs first on each successive distinct haplotype. Query times include scaling and carrier projection but exclude loading the panel and constructing the partitions.
+
+```bash
+git show fea6cf9:scripts/lineage.cpp | g++ -x c++ -std=c++17 -O3 -march=native -ffast-math -shared -fPIC - -o work/lineage/before.so
+rice_python scripts/lineage_benchmark.py --n 95 --save
+rice_python scripts/lineage_benchmark.py --arm chr2-right-t40 --n 4 --save
+```
+
+The reduction change is specific to one clade scale. It limits averaging to the occupied label range, reuses counts across consecutive half intervals with the same partition and retains forward clade means during reverse replay. The generic multi-scale calculation is still the reference for nested partitions.

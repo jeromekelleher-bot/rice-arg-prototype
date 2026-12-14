@@ -38,13 +38,32 @@ extern "C" void partition(int n, int m, int nodes, const int *sample, const int 
 // Sufficient statistics for applying exp(d Q) at arbitrary d in a segment.
 struct Means {
     int n, levels;
-    const Label *groups;
+    const Label *groups = nullptr;
+    int bins = 0;
     double mean;
     Vec value, count;
     Means(int n, int l) : n(n), levels(l), value(n * l), count(n) {}
     void build(const double *v, const Label *g) {
-        groups = g;
         mean = std::accumulate(v, v + n, 0.0) / n;
+        if (levels == 1) {
+            // Both halves adjacent to a marker share a partition. Clear and
+            // divide only its populated range, reusing counts on the second half.
+            if (groups != g) {
+                groups = g;
+                bins = 1 + *std::max_element(g, g + n);
+                std::fill_n(count.data(), bins, 0.);
+                for (int i = 0; i < n; ++i)
+                    count[g[i]] += 1;
+            }
+            auto *s = value.data();
+            std::fill_n(s, bins, 0.);
+            for (int i = 0; i < n; ++i)
+                s[g[i]] += v[i];
+            for (int i = 0; i < bins; ++i)
+                s[i] /= std::max(1., count[i]);
+            return;
+        }
+        groups = g;
         for (int k = 0; k < levels; ++k, g += n) {
             double *s = value.data() + k * n;
             std::fill(s, s + n, 0);
@@ -83,6 +102,12 @@ struct Coeff {
         return y;
     }
     void apply(int n, const double *v, const Means &m, double *out) const {
+        if (m.levels == 1) {
+            const double c = global * m.mean;
+            for (int i = 0; i < n; ++i)
+                out[i] = stay * v[i] + c + local[0] * m.value[m.groups[i]];
+            return;
+        }
         for (int i = 0; i < n; ++i)
             out[i] = at(i, v, m);
     }
@@ -96,6 +121,8 @@ extern "C" void lineage(int n, int segments, int levels, int block, const int *i
     Vec checkpoint(size_t((segments + block - 1) / block) * n);
     Vec replay(size_t(block) * n);
     Means left(n, levels), right(n, levels);
+    std::vector<Vec> saved(block);
+    Vec saved_mean(block);
     auto emit = [&](double *v, int j) {
         if (starts[j] == starts[j + 1] || q[starts[j]] < 0)
             return;
@@ -113,6 +140,10 @@ extern "C" void lineage(int n, int segments, int levels, int block, const int *i
         if (save)
             std::copy(f.begin(), f.end(), save);
         left.build(f.data(), labels(j));
+        if (save && levels == 1) {
+            saved_mean[j % block] = left.mean;
+            saved[j % block].assign(left.value.begin(), left.value.begin() + left.bins);
+        }
         Coeff(edges[j + 1] - edges[j], g, l, levels).apply(n, f.data(), left, f.data());
     };
     for (int j = 0; j < segments; ++j) {
@@ -134,22 +165,40 @@ extern "C" void lineage(int n, int segments, int levels, int block, const int *i
             Coeff(edges[j + 1] - edges[j], g, l, levels)
                 .apply(n, b.data(), right, tmp.data());
             if (starts[j] < starts[j + 1]) {
-                left.build(v, lab);
+                if (levels == 1) {
+                    left.groups = lab;
+                    left.mean = saved_mean[j % block];
+                    const auto &s = saved[j % block];
+                    std::copy(s.begin(), s.end(), left.value.begin());
+                } else {
+                    left.build(v, lab);
+                }
                 double z = std::inner_product(v, v + n, tmp.data(), 0.);
                 for (int s = starts[j]; s < starts[j + 1]; ++s) {
                     Coeff a(x[s] - edges[j], g, l, levels),
                         c(edges[j + 1] - x[s], g, l, levels);
                     double sum = 0;
-                    for (int64_t h = offsets[s]; h < offsets[s + 1]; ++h) {
-                        int i = ids[h];
-                        sum += a.at(i, v, left) * c.at(i, b.data(), right);
-                    }
+                    if (levels == 1) {
+                        double f0 = a.global * left.mean, b0 = c.global * right.mean;
+                        for (int64_t h = offsets[s]; h < offsets[s + 1]; ++h) {
+                            int i = ids[h], k = lab[i];
+                            double fi = a.stay * v[i] + f0 + a.local[0] * left.value[k];
+                            double bi = c.stay * b[i] + b0 + c.local[0] * right.value[k];
+                            sum += fi * bi;
+                        }
+                    } else
+                        for (int64_t h = offsets[s]; h < offsets[s + 1]; ++h) {
+                            int i = ids[h];
+                            sum += a.at(i, v, left) * c.at(i, b.data(), right);
+                        }
                     out[s] = sum / z;
                 }
             }
             b.swap(tmp);
             emit(b.data(), j);
         }
+        // The restored forward means don't carry their counts.
+        left.groups = nullptr;
         end = start;
     }
 }

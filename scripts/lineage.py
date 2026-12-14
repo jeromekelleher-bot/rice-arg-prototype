@@ -93,8 +93,10 @@ class Panel:
         assert self.typed.dtype == self.flip.dtype == bool
         assert np.all(np.diff(self.x) >= 0) and np.isfinite(self.x).all()
 
-    def posterior(self, q, plan, groups, g, l, mu, block=96):
-        fn = ctypes.CDLL(str(root / "kernel.so")).lineage
+    def posterior(self, q, plan, groups, g, l, mu, block=96, library=None):
+        fn = ctypes.CDLL(
+            str(root / "kernel.so" if library is None else library)
+        ).lineage
         fn.restype = None
         fn.argtypes = [integer] * 4 + [ptr] * 8 + [real] * 3 + [ptr]
         assert q.shape == self.x.shape and np.array_equal(q >= 0, self.typed)
