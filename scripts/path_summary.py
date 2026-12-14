@@ -34,8 +34,13 @@ def comparison(x, baseline):
 def summary():
     totals = []
     pairs = []
+    methods = [
+        m
+        for m in models
+        if m != "split" or (results / "paths-split-masked.csv").exists()
+    ]
     for mode in ["full", "masked"]:
-        tables = {method: read("paths-" + method + "-" + mode) for method in models}
+        tables = {method: read("paths-" + method + "-" + mode) for method in methods}
         for m, rows in tables.items():
             assert [int(r["hap"]) for r in rows] == list(range(100))
             switches = column(rows, "switches").sum()
@@ -55,17 +60,20 @@ def summary():
                     "median_cpu_s": np.median(column(rows, "cpu")),
                 }
             )
-            if m != "local":
+            for candidate in ["local", "split"]:
+                if m == candidate or candidate not in methods:
+                    continue
                 for metric in ["switches", "mutations"] + (
                     ["errors"] if hidden else []
                 ):
                     pairs.append(
                         dict(
                             mode=mode,
+                            candidate=candidate,
                             reference=m,
                             metric=metric,
                             **comparison(
-                                column(tables["local"], metric), column(rows, metric)
+                                column(tables[candidate], metric), column(rows, metric)
                             ),
                         )
                     )
@@ -76,7 +84,7 @@ def summary():
         print(mode, "max score difference", delta.max())
     write("viterbi", totals)
     write("paired", pairs)
-    write("held_population", [r for m in models for r in read("held-" + m + "-full")])
+    write("held_population", [r for m in methods for r in read("held-" + m + "-full")])
 
 
 def population():

@@ -103,7 +103,7 @@ def audit(method, mask, limit):
     paths = np.stack([a["path"] for a in raw])
     pred, same, size = describe(index, paths)
     score = likelihood(q, r, index, paths, method, pred, same, size)
-    if method in ["uniform", "local"]:
+    if method in ["uniform", "local", "split"]:
         np.testing.assert_allclose(
             score, [a["score"] for a in raw], rtol=1e-10, atol=1e-7
         )

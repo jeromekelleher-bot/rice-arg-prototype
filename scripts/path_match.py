@@ -18,7 +18,10 @@ models = {
     "uniform": (1, 0),
     "slow": (0.1, 0),
     "fast": (3.1, 0),
+    # Interpolate on the log scale using total full-data switch counts.
+    "matched": (3.1 ** ((6385 - 6192) / (6540 - 6192)), 0),
     "local": (0.1, 3),
+    "split": (0.1, 0.9),
 }
 
 
@@ -55,7 +58,7 @@ def run(method, mask, limit, workers):
     q, pos = query_data(mask)
     r = recombination(pos)
     g, l = models[method]
-    stock = method in ["stock", "slow", "fast"]
+    stock = method in ["stock", "slow", "fast", "matched"]
     if stock:
         ts = checkpoint()
         native = tsls.Index(ts, alleles=np.asarray(allele_table(ts), dtype=object))

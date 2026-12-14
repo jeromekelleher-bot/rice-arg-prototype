@@ -20,7 +20,7 @@ do
 done
 rice_python scripts/path_targets.py
 rice_python scripts/ancestor_path.py
-WORKERS=4 bash scripts/path_sweep.sh stock fast slow local uniform
+WORKERS=4 bash scripts/path_sweep.sh stock fast slow local uniform matched split
 rice_python scripts/path_summary.py
 rice_python -m pytest -q
 ```
