@@ -4,6 +4,8 @@ The [protocol](../../INFERENCE.md#beagle-55-pilot) masks 96,156 of 97,959 sites
 for 50 WGS accessions, using 18,935 other diploids as donors. The 50 paired
 HDRA/WGS accessions were excluded throughout. Lower dosage RMSE is better.
 
+The [copying model investigation](gap/README.md) tests why tuned Beagle gained accuracy. Selecting locally matching donor haplotypes and adjusting the copying parameters closed the observed gap with native tsls on this pilot.
+
 ## Five-fold comparison on the initial grids
 
 | Method | Candidates | All masked sites | 13,799 sites variable in targets |
