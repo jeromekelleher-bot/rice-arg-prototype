@@ -1,0 +1,13 @@
+arm,method,rmse_accession_0
+chr2-left-t24,ibs-pool110-tree_nodes,0.0869493978550856
+chr2-left-t24,ibs-uniform-tree_nodes,0.09906344054665238
+chr2-right-t40,ibs-pool110-tree_nodes,0.08345491909294357
+chr2-right-t40,ibs-uniform-tree_nodes,0.09377216039297698
+chr2-right-t40,ibs-pool110-tree_nodes-rematch,0.08345491909294357
+chr2-right-t40,ibs-uniform-tree_nodes-rematch,0.09376251638837853
+chr3-left-t34,ibs-pool110-tree_nodes,0.0861426574208707
+chr3-left-t34,ibs-uniform-tree_nodes,0.10202622462184442
+chr3-left-t34,ibs-pool110-tree_nodes-rematch,0.0861426574208707
+chr3-left-t34,ibs-uniform-tree_nodes-rematch,0.10201009668122987
+chr3-right-t30,ibs-pool110-tree_nodes,0.07715267189366479
+chr3-right-t30,ibs-uniform-tree_nodes,0.08494019769400932
