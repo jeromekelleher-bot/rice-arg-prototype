@@ -185,7 +185,17 @@ class Kernel:
                     assert arr.flags.c_contiguous
                     setattr(a, key, arr.ctypes.data)
         flow = None
-        if discrete:
+        if discrete and tiled:
+            assert (
+                model == "global"
+                and policy == "global"
+                and not samples
+                and not statistics
+                and not len(sites)
+            )
+            a.model = 7
+            err = self.lib.tiled(ct.byref(a))
+        elif discrete:
             assert (
                 model == "global" and policy != "lineage" and not samples and not tiled
             )

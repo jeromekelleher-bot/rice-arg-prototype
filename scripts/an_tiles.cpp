@@ -7,6 +7,9 @@ struct Tiles : Solver {
   Array residual, forward, backward, correction, pool, hist;
   Vec survival, clock;
   double fixed_trace = 0, inside = 0;
+  bool site_based = false;
+  V pending = {};
+  double contraction = 1.;
   explicit Tiles(Input input) : Solver(input), group(n, -1), residual(n) {}
 
   // Update just changed edges. Materialise the active list only at tile ends.
@@ -126,6 +129,16 @@ struct Tiles : Solver {
       }
       for (int u : fixed)
         v[u] = x[group[u]] + residual[u] * den[core[group[u]]];
+      return;
+    }
+    if (site_based) {
+      for (size_t i = 0; i < core.size(); i++) {
+        v[core[i]] = x[i];
+        if (width[i] > 1)
+          v[core[i]] += residual[core[i]] * contraction;
+      }
+      for (int u : fixed)
+        v[u] = x[group[u]] + residual[u] * contraction;
       return;
     }
     double b = std::exp(-inside);
@@ -411,15 +424,81 @@ struct Tiles : Solver {
       }
     }
   }
+  // Upstream conserving redraws at the next site. Keep probability from
+  // departed states pending across any intervening site-free trees.
+  void conserving_step(Array &x, int k, bool right) {
+    double a = 1.;
+    if (z.site[k] >= 0) {
+      int t = k - 1;
+      while (z.site[t] < 0)
+        t--;
+      a = std::exp(-z.g * (z.x[k] - z.x[t]));
+    }
+    const size_t m = core.size();
+    if (right) {
+      edges(k, true);
+      if (z.site[k] < 0) {
+        for (size_t i = 0; i < m; i++)
+          if (!live(core[i])) {
+            pending += x[i];
+            x[i] = V{};
+          }
+        return;
+      }
+      V all = pending, lost = pending;
+      int total = 0;
+      for (size_t i = 0; i < m; i++) {
+        all += x[i] * double(width[i]);
+        if (live(core[i]))
+          total += width[i];
+        else {
+          lost += x[i];
+          x[i] = V{};
+        }
+      }
+      V shift = ((1 - a) * all + a * lost) / double(total);
+      for (size_t i = 0; i < m; i++)
+        if (live(core[i]))
+          x[i] = x[i] * a + shift;
+      pending = V{};
+      contraction *= a;
+    } else {
+      if (z.site[k] >= 0) {
+        V mass = {};
+        int total = 0;
+        for (size_t i = 0; i < m; i++)
+          if (live(core[i])) {
+            mass += x[i] * double(width[i]);
+            total += width[i];
+          }
+        pending = mass / double(total);
+        for (size_t i = 0; i < m; i++)
+          x[i] = x[i] * a + pending * (1 - a);
+      }
+      for (size_t i = 0; i < m; i++)
+        if (!live(core[i]))
+          x[i] = pending;
+      edges(k, false);
+      for (size_t i = 0; i < m; i++)
+        if (!live(core[i]))
+          x[i] = V{};
+    }
+  }
   void tile(int lo, int hi, Array &f, Array *b) {
     partition(lo, hi);
+    contraction = 1.;
+    pending = V{};
     size_t m = core.size();
     unpack(f, forward);
     if (b)
       hist.resize(m * (hi - lo));
     for (int k = lo + 1; k <= hi; k++) {
-      interval(forward, z.x[k] - z.x[k - 1], true);
-      boundary(k, forward, true);
+      if (site_based)
+        conserving_step(forward, k, true);
+      else {
+        interval(forward, z.x[k] - z.x[k - 1], true);
+        boundary(k, forward, true);
+      }
       if (b)
         std::copy(forward.begin(), forward.end(),
                   hist.begin() + m * (k - lo - 1));
@@ -470,8 +549,12 @@ struct Tiles : Solver {
           for (int l = 0; l < LANES; l++)
             z.output[s * LANES + l] = alt[l] / all[l];
         }
-        boundary(k, backward, false);
-        interval(backward, z.x[k] - z.x[k - 1], false);
+        if (site_based)
+          conserving_step(backward, k, false);
+        else {
+          boundary(k, backward, false);
+          interval(backward, z.x[k] - z.x[k - 1], false);
+        }
       }
       j = lo;
       list();
@@ -487,8 +570,8 @@ struct Tiles : Solver {
   void solve() {
     Ids cuts{0};
     for (int k = 1; k < z.events; k++)
-      if (k - cuts.back() == z.block || observed(z.site[k]) ||
-          k == z.events - 1)
+      if ((k - cuts.back() >= z.block && (!site_based || z.site[k] >= 0)) ||
+          observed(z.site[k]) || k == z.events - 1)
         cuts.push_back(k);
     int nt = int(cuts.size()) - 1,
         span = std::max(1, int(std::ceil(std::sqrt(nt))));
@@ -541,7 +624,9 @@ struct Tiles : Solver {
 };
 extern "C" int tiled(const Input *input) {
   try {
-    Tiles(*input).solve();
+    Tiles solver(*input);
+    solver.site_based = (input->model == 7);
+    solver.solve();
     return 0;
   } catch (const std::bad_alloc &) {
     return 1;

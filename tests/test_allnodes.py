@@ -207,3 +207,15 @@ class TestGeometry:
             control = an_controls.matched(p)
             np.testing.assert_allclose(np.trace(control), np.trace(p))
             np.testing.assert_allclose(control.sum(1), 1)
+
+    def test_tiled_conserving(self, tiny, lib, flow_lib):
+        h = np.array([[0, -1, -1, 1, 1], [-1, 0, -1, -1, 1]])
+        args = h, "global", "global", 1.3, 0, 0.03
+        expected = an_kernel.Kernel(tiny, x, library=flow_lib).run(*args, discrete=True)
+        for block in (1, 2, 20):
+            result = an_kernel.Kernel(tiny, x, library=lib).run(
+                *args, tiled=True, discrete=True, block=block
+            )
+            np.testing.assert_allclose(
+                result.prediction, expected.prediction, atol=1e-12, rtol=0
+            )
