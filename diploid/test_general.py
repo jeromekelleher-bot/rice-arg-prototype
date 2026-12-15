@@ -1,3 +1,4 @@
+from experiment import simulated
 from adaptive import Mixture, Adaptive, merge, costs
 import numpy as np
 import pytest
@@ -115,3 +116,21 @@ class TestAdaptive:
         s = Adaptive(0)(state, 0, False)
         assert len(s.w) == 6
         np.testing.assert_allclose(s.dense(), state.dense())
+
+
+class TestARG:
+    @pytest.mark.parametrize(
+        "mode", ["uniform", "weighted", "random", "hierarchical", "loss"]
+    )
+    def test_operator(self, mode):
+        chain = simulated(11, mode).chain
+        sums = np.concatenate([t.t.sum(axis=1) for t in chain.steps])
+        if mode == "loss":
+            assert sums.min() < 1 - 1e-6
+        else:
+            np.testing.assert_allclose(sums, 1, rtol=0, atol=1e-12)
+        ref = smooth(chain)
+        approx = smooth(chain, Mixture.start, Adaptive(0.001, 16))
+        np.testing.assert_allclose(approx.gp.sum(axis=1), 1)
+        assert np.isfinite(ref.log_likelihood)
+        assert np.isfinite(approx.log_likelihood)
