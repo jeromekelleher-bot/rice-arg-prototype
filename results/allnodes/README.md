@@ -229,3 +229,21 @@ and loss and lineage departure alternatives. Retain one per family on
 the full development intervals. The separate 40-accession validation
 chooses the two local models for chromosome transfer. Validation intervals
 at this stage are exploratory and pointwise.
+
+## Mechanism controls
+
+Run `an_controls.py` for the middle 64 sites of each inferred evaluation
+replicate. Keep the 100-marker mask restricted to that window. Use dense
+matrix exponentials to match mean probability of changing donor **within
+each marginal-tree interval**, before the identical boundary operation.
+For a local transition matrix P on n donors the uniform redraw probability
+is (n − trace(P)) / (n − 1). A second control permutes rows and columns
+together within sample status using one random order restricted to each
+tree's active donors. It preserves the transition matrix up to relabelling
+while altering its alignment with the emitted alleles. Stationary bias is
+the total variation distance from uniform on a fixed tree.
+
+Run `an_unary.py` to subdivide terminal edges of every fourth sample, then
+remove unary nodes by simplification. Original sample genotypes must match
+at every site. This changes which ancestral alleles and identities are
+available to the HMM. The removal also affects pre-existing unary nodes.

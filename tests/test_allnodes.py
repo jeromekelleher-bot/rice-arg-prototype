@@ -10,6 +10,7 @@ import pytest
 import tskit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import an_controls
 import an_kernel
 import an_pair_report
 import an_pairs
@@ -193,3 +194,16 @@ class TestSiteTransitions:
             np.testing.assert_allclose(
                 result.flow[0, 1:4, 2], [redraw / total, expected, expected - same]
             )
+
+
+class TestGeometry:
+    @pytest.mark.parametrize("model", ref.models[1:])
+    def test_operator(self, tiny, model):
+        for tree in tiny.trees():
+            ids = ref.domain(tree)
+            q = an_controls.local_generator(tree, ids, model)
+            np.testing.assert_allclose(q, ref.generator(tree, model, 0, 1), atol=1e-12)
+            p = an_controls.expm(q * 0.03)
+            control = an_controls.matched(p)
+            np.testing.assert_allclose(np.trace(control), np.trace(p))
+            np.testing.assert_allclose(control.sum(1), 1)
