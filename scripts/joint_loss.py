@@ -65,7 +65,8 @@ def metrics(ts, seed, mode, targets, donors):
                 cache / f"{seed}-{mode}-phase.npy",
                 np.concatenate([p.same_phase for p in results]),
             )
-        loss = np.square(np.stack([p.dosage for p in results]) - y)
+        dosage = np.stack([p.dosage for p in results])
+        loss = np.square(dosage - y)
         loss[:, typed] = 0
         if n == 512 and mode in ("true", "map"):
             np.save(cache / f"{seed}-{mode}-{mask}-loss.npy", loss)
@@ -81,7 +82,7 @@ def metrics(ts, seed, mode, targets, donors):
             switches += np.sum(same != (p.same_phase >= 0.5))
             links += len(same)
             brier += np.square(same - p.same_phase).sum()
-        yield [
+        row = [
             seed,
             n,
             mode,
@@ -96,6 +97,35 @@ def metrics(ts, seed, mode, targets, donors):
             switches,
             brier,
         ]
+        yield row
+        if n == 2048:
+            single = np.minimum(ac, n - ac) == 1
+            if seed >= 701:
+                np.save(
+                    cache / f"{seed}-{mode}-{mask}-single.npy", loss[:, single].sum()
+                )
+            if mode == "map" or (mode == "true" and seed >= 801):
+                # Singleton sites cannot be typed under the common marker mask.
+                prediction = halve_minor_dosage(dosage[:, single], ac[single], n)
+                loss[:, single] = np.square(prediction - y[:, single])
+                label = "half" if mode == "map" else "true-half"
+                yield [
+                    seed,
+                    n,
+                    label,
+                    mask,
+                    *row[4:8],
+                    loss.sum(),
+                    loss[:, rare].sum(),
+                    links,
+                    switches,
+                    brier,
+                ]
+
+
+def halve_minor_dosage(dosage, ac, n):
+    """Halve the expected count of the minor allele in either orientation."""
+    return dosage / 2 + (ac > n / 2)
 
 
 def run(seeds, modes):
@@ -358,6 +388,10 @@ def bottom(ts):
 
 def prepare():
     cache.mkdir(parents=True, exist_ok=True)
+    for seed in range(801, 805):
+        simulate(2048, 2000000, seed)
+    for seed in range(701, 713):
+        simulate(2048, 250000, seed, growth=seed <= 706)
     for seed in range(401, 405):
         simulate(20000, 100000, seed)
     for seed in range(501, 525):

@@ -1,5 +1,7 @@
 # Rice ARG prototype
 
+See [where inference loses accuracy](diploid/INFERENCE.md) for topology, unary ancestry and phase diagnostics.
+
 See [the breakpoint experiments](diploid/BREAKPOINTS.md) for the effects of tsinfer on joint inference.
 
 See [which part of the ARG improves joint inference](diploid/FOLLOWUP.md) for matched sample controls and adaptive merging.

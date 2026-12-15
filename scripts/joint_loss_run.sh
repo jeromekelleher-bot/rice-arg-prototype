@@ -11,7 +11,7 @@ score_loss() {
     PYTHONPATH="$solver:$paths" uv run --python "$sim" --with scipy python "scripts/joint_loss$1.py" "${@:2}"
 }
 score_loss ""
-PYTHONPATH="$ti:$ti/tests:$paths" uv run --python "$ti/.venv/bin/python" python scripts/joint_loss_infer.py {401..404} {501..524} {601..624}
+PYTHONPATH="$ti:$ti/tests:$paths" uv run --python "$ti/.venv/bin/python" python scripts/joint_loss_infer.py {401..404} {501..524} {601..624} {701..712} {801..804}
 score_loss "" true map raw --seeds {401..404} > "$cache/large.csv"
 score_loss "" true map recent ancient random pars unary raw --seeds {501..524} > "$cache/main.csv"
 score_loss "" keep-donor keep-target keep-young keep-old --seeds {501..524} > "$cache/unaries.csv"
@@ -22,4 +22,6 @@ PYTHONPATH="$solver:$paths" uv run --python "$sim" --with scipy python scripts/j
 PYTHONPATH="$solver:$paths" uv run --python "$sim" --with scipy python scripts/joint_rotations.py {501..523..2} > "$cache/rotations.csv"
 score_loss "" tip-map clone-map --seeds {502..524..2} > "$cache/even.csv"
 score_loss _transfer {201..206} > "$cache/transfer.csv"
+score_loss "" map tip-map clone-map true --seeds {701..712} > "$cache/check.csv"
+score_loss "" map tip-map true --seeds {801..804} > "$cache/long.csv"
 score_loss _report

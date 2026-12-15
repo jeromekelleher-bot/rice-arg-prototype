@@ -28,6 +28,8 @@ def read():
         "large",
         "even",
         "transfer",
+        "check",
+        "long",
         "phase",
         "unaries",
         "mechanism",
@@ -44,6 +46,10 @@ def read():
 
 
 def design(seed):
+    if seed >= 801:
+        return "long-growth"
+    if seed >= 701:
+        return "short-growth" if seed <= 706 else "short-constant"
     if seed < 300:
         return "transfer"
     if seed < 500:
@@ -140,11 +146,13 @@ def validate(records):
     )
     expected = set()
     for seeds, n, modes in [
-        (range(201, 207), 2048, "map tip-map"),
+        (range(201, 207), 2048, "map tip-map half"),
         (range(401, 405), 20000, common),
         (range(501, 525), 512, main),
         (range(501, 525, 2), 512, subset),
         (range(601, 625), 128, phase),
+        (range(701, 713), 2048, "true map tip-map clone-map half"),
+        (range(801, 805), 2048, "map tip-map half true true-half"),
     ]:
         for i in seeds:
             for mask in ["thin"] if n == 128 else ["dense", "sparse"]:
@@ -155,6 +163,18 @@ def validate(records):
     assert records.keys() == expected
 
 
+def singleton_rows(records):
+    for (seed, mask, mode), r in sorted(records.items()):
+        if seed < 701:
+            continue
+        source = {"half": "map", "true-half": "true"}.get(mode, mode)
+        original = records[seed, mask, source]
+        other = float(original["sse"]) - float(
+            np.load(cache / f"{seed}-{source}-{mask}-single.npy")
+        )
+        yield [seed, design(seed), mask, mode, float(r["sse"]) - other, other]
+
+
 if __name__ == "__main__":
     records = read()
     validate(records)
@@ -163,6 +183,11 @@ if __name__ == "__main__":
         "summary",
         "donors design mask mode reference panels hidden rmse relative_change lo hi wins delta_sse delta_rare_sse links switches brier_rate delta_switch_rate switch_lo switch_hi",
         summaries(records),
+    )
+    save(
+        "singleton",
+        "seed design mask mode singleton_sse other_sse",
+        singleton_rows(records),
     )
     diagnose(records, save)
     save(

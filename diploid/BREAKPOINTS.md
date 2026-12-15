@@ -1,5 +1,7 @@
 # Does sharing tsinfer breakpoints recover the ancestral copying advantage?
 
+See [where inference loses accuracy](INFERENCE.md) for topology, unary ancestry and phase diagnostics.
+
 **Keep the current placement for joint inference.** On six large panels,
 sharing allele-compatible breakpoints reduced mean tree count by 14.2%.
 Dosage error rose on all six. Few switches had any recorded freedom to

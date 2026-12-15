@@ -106,3 +106,10 @@ class TestInterventions:
         a = strata.attachments(full, panel, panel.sites_position)
         assert a.nodes.shape == (panel.num_sites, 4, 2)
         assert np.all(a.category < 2)
+
+
+class TestCalibration:
+    def test_minor_orientation(self):
+        dosage = np.array([[0.6, 1.4], [2.0, 0.0]])
+        result = loss.halve_minor_dosage(dosage, np.array([1, 127]), 128)
+        np.testing.assert_allclose(result, [[0.3, 1.7], [1.0, 1.0]])

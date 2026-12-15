@@ -1,5 +1,7 @@
 # Joint imputation and phasing with diploid copying
 
+See [where inference loses accuracy](INFERENCE.md) for topology, unary ancestry and phase diagnostics.
+
 See [the breakpoint experiments](BREAKPOINTS.md) for the effects of tsinfer on joint inference.
 
 See [which part of the ARG improves joint inference](FOLLOWUP.md) for matched sample controls and adaptive merging.
