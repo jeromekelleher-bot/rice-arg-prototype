@@ -107,3 +107,19 @@ trees with 100 markers the grandparent neighbourhood reduced all-node RMSE
 by 0.85% under panmixia and 1.06% under a split. These are exploratory
 comparisons across several operators. The nominal coefficients do not
 control for differences in effective switch rates.
+
+### Migration and recent admixture
+
+In [30 paired admixture replicates](fixed-mix.csv) with 100 markers, tree
+inference increased global all-node RMSE by 1.92% (1.10–2.70%). All-node
+copying beat sample-only copying on true trees by 1.60%. On inferred trees
+their ratio was 1.0028 (0.9902–1.0163). The grandparent neighbourhood
+reduced all-node RMSE on the inferred trees by 0.88% (0.17–1.56%).
+With 25 markers tree inference increased global all-node RMSE by 0.96%
+(0.32–1.62%).
+
+Across all three designs at 100 markers, all-node copying outperformed
+sample-only copying on true trees at these fixed rates. That supports
+continuing to investigate ancestral copying. Separate rate calibration,
+boundary controls and rice results for the local models are needed
+before drawing a conclusion about the rice benchmark.
