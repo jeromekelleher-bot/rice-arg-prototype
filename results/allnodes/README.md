@@ -329,3 +329,28 @@ replicate wins as well as a paired, design-stratified bootstrap. Entries
 labelled inferred_frozen use the upstream setting learned on true trees.
 Other inferred entries use the corresponding inferred training replicates.
 The calibrated local models use their earlier, smaller training grid.
+
+## What is the rice model copying?
+
+On the [full development intervals](diagnostics.csv), conserving puts
+87.38% of the posterior on samples in the pilot and 97.69% in the distal
+window, for the first two diploids. Ancestral mass on states that disappear
+by the next typed site is 0.062% and 0.048% of the total. Yet redraws from
+departures account for 1.83% and 12.87% of posterior redraws into hidden
+sites. Effects on the copying path could therefore differ from effects
+on the final dosage.
+
+For the same fitted conserving posterior, conditioning each phase on
+copying a sample changes pilot RMSE from 0.084712 to 0.084616 and distal
+from 0.065315 to 0.065254. Restricting to ancestral states alone gives
+0.091770 and 0.070432. The small gain from discarding ancestral mass at
+the last step does not account for a multi-percent accuracy gap on these
+queries. This experiment leaves the earlier transitions unchanged.
+
+Run `an_association.py` after the diagnostics to group hidden calls by
+[posterior attributes](posterior-associations.csv). The quartile with the
+highest proportion of short-lived ancestors among internal states has
+higher absolute RMSE in both windows, but the excess over Beagle changes
+sign. The relation between ancestral mass and error reverses between
+windows. These are associations on two diploids and can be confounded by
+local diversity, marker spacing and ancestry.
