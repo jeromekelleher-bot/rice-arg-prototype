@@ -5,7 +5,7 @@ import csv
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import astuple, dataclass
+from dataclasses import astuple, dataclass, replace
 
 import numpy as np
 from an_data import cache, dev, load, out
@@ -154,12 +154,32 @@ def refine(group):
     )
 
 
+def neighbours(s):
+    # Revisit boundary policies at the better ten-accession rates. Include
+    # a compensating global/local change and a mismatch interaction.
+    options = {replace(s, policy=p) for p in ("global", "loss", "lineage")}
+    options.update(
+        [
+            replace(s, g=s.g / 2, local=s.local * 2),
+            replace(s, g=s.g * 2, local=s.local / 2),
+            replace(s, local=s.local * 2, mu=s.mu / 2),
+        ]
+    )
+    if s.local >= 10:
+        options.add(replace(s, local=3 * s.local))
+    return options
+
+
 def main(families, tag, workers, full):
     screen = collect()
     assert set(families) <= set(screen)
     grid = [s for model in families for s in refine(screen[model])]
     ranked = stage(tag + "-refine", grid, 10000, 0, 10, workers)
     finalists = [next(s for s in ranked if s.model == m) for m in families]
+    if full:
+        expanded = sorted(set(grid).union(*(neighbours(s) for s in finalists)))
+        ranked = stage(tag + "-neighbours", expanded, 10000, 0, 10, workers)
+        finalists = [next(s for s in ranked if s.model == m) for m in families]
     trained = stage(tag + "-train", finalists, None, 0, 10, workers)
     if full:
         assert set(families) == set(models)

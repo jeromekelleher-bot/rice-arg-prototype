@@ -11,6 +11,8 @@ import tskit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import an_controls
+import an_decision
+import an_develop
 import an_kernel
 import an_pair_report
 import an_pairs
@@ -219,3 +221,31 @@ class TestGeometry:
             np.testing.assert_allclose(
                 result.prediction, expected.prediction, atol=1e-12, rtol=0
             )
+
+
+class TestEvaluation:
+    @pytest.mark.parametrize(
+        ("lo", "hi", "decision"),
+        [
+            (0.97, 1.009, "meets"),
+            (1.011, 1.03, "fails"),
+            (0.99, 1.01, "inconclusive"),
+            (1.01, 1.02, "inconclusive"),
+        ],
+    )
+    def test_margin(self, lo, hi, decision):
+        assert an_decision.decision(lo, hi) == decision
+
+    def test_pairing(self):
+        ref = np.arange(1, 51, dtype=float)
+        indices = np.random.default_rng(42).integers(50, size=(10000, 50))
+        np.testing.assert_allclose(
+            an_decision.interval(4 * ref, ref, indices, 3), [2, 2]
+        )
+
+    def test_neighbours(self):
+        s = an_develop.Setting("grand", 1, 10, 0.04)
+        values = an_develop.neighbours(s)
+        assert s in values
+        assert {v.policy for v in values} == set(ref.policies)
+        assert max(v.local for v in values) == 30

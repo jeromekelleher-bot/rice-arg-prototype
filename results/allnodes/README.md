@@ -263,3 +263,23 @@ model's predictions with `an_transfer.py --baseline` before local model
 selection. It does not score predictions. Run without the flag once the
 two local models have been frozen. Preserve all batches in
 `work/allnodes/transfer` until scoring.
+
+## Ten-accession refinement and transfer scoring
+
+The [initial ten-accession pass](early-refine.csv) reverses the two-accession
+ranking. On these same 10K-site windows, global rate 3 with mismatch 0.04
+beats rate 0.1 with mismatch 0.01 by about 3% in dosage RMSE. The best
+normalised hierarchy in this pass is within 0.31% of global. This is
+tuning evidence only. Because the preferred rates changed, the full
+refinement also revisits loss and lineage redistribution at each new
+winner, exchanges global and local rate by factors of two, tests a
+mismatch interaction and expands high local rates before 100K validation.
+
+After all predictions are saved, run `an_decision.py`. Use the same
+accession bootstrap draws for every model and chromosome. Report
+Bonferroni-adjusted percentile intervals for the three comparisons with
+Beagle, plus a sensitivity analysis resampling 1 Mb physical blocks.
+The primary decision uses original transfer arms together. For rematching
+compare just the two corresponding original arms. Scores by population
+use the five-cluster projection from the opposite chromosome. Costs are
+per-batch CPU totals excluding setup, with process high-water memory.
