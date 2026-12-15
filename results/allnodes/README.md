@@ -1,6 +1,53 @@
 # All-node ARG-LS experiments
 
-See the [research plan](PLAN.md) for the decision rule and remaining controls.
+**Keep ancestral copying.** Existing upstream tsls `conserving` meets
+the [simulation goal](PLAN.md#8-additional-success-criterion-agreed-during-execution)
+on a fresh set of 90 true reference genealogies. Its advantage over tuned
+Beagle is small. Changing only the reference to the tsinfer reconstruction
+raises RMSE by 0.83% (paired 95% interval 0.50–1.17%). That penalty is
+large enough to erase the gain. The 1% rice margin remains a separate
+test of practical performance.
+
+## Fresh confirmation
+
+We froze the settings in [f98075e](https://github.com/jeromekelleher-bot/rice-arg-prototype/commit/f98075e) before generating
+replicates 40–69 for each design. The [results](confirmation.csv) pool
+2,856,912 hidden dosage calls over both masks. The 10,000 paired bootstrap
+draws resample panels within designs, keeping both masks and all queries
+together. Each interval below compares with stock Beagle 5.5 using its
+training-selected short search settings. Only the first row is primary.
+The [panel errors](confirmation-pairs.csv) allow independent reanalysis.
+
+| Model | RMSE | Ratio to Beagle | 95% interval | Panels won |
+|---|---:|---:|---:|---:|
+| Upstream conserving, true | 0.154616 | 0.99522 | 0.99083–0.99985 | 59/90 |
+| Upstream conserving, inferred | 0.155900 | 1.00348 | 0.99911–1.00797 | 39/90 |
+| Upstream tree_nodes, true | 0.155424 | 1.00042 | 0.99829–1.00248 | 52/90 |
+| Sample-only global, matched rates | 0.154704 | 0.99578 | 0.99462–0.99691 | 73/90 |
+| Grandparent, true | 0.153582 | 0.98856 | 0.98429–0.99274 | 65/90 |
+| Grandparent, inferred | 0.155077 | 0.99819 | 0.99400–1.00229 | 46/90 |
+| Hierarchy, true | 0.153853 | 0.99031 | 0.98633–0.99427 | 65/90 |
+| Hierarchy, inferred | 0.155475 | 1.00075 | 0.99641–1.00506 | 42/90 |
+| Beagle | 0.155359 | 1 | | |
+
+At 100 markers conserving wins in each design and the pooled ratio is
+0.98773 (0.98325–0.99236). At 25 markers the estimate is 0.99748
+(0.99212–1.00317). The combined interval only narrowly excludes parity.
+Rounding conserving dosages to hundredths gives a pooled ratio of 0.99531.
+
+**Where does the gain come from?** At matched rates conserving improves
+on tree_nodes by 0.52% (0.11–0.91%). How the transition treats disappearing
+donors matters. Conserving versus global sample-only gives 0.99943
+(0.99510–1.00403). The data support retaining ancestral states but do
+not establish that copying ancestors causes the advantage over Beagle.
+The local models also beat Beagle on true trees. Their intervals versus
+their own separately calibrated sample controls include parity. These
+short, phased, donor-polymorphic binary panels test three demographic
+models. They cannot establish a causal explanation for rice.
+
+Run `an_confirm.py` after the simulation generator, calibration and short
+search steps below. Keep this cohort separate from the exploratory panels.
+
 ## Direct comparison with short-panel Beagle tuning
 
 **Upstream conserving beats stock Beagle on true trees in the expanded
