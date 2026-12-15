@@ -282,3 +282,39 @@ class TestPhasedBenchmark:
         stats = an_sim_report.compare(a, b, boot)
         np.testing.assert_allclose(stats[3:6], 0.5)
         assert stats[-2:] == [90, 90]
+
+
+def test_reject_wrong_batch_width(tiny, lib):
+    with pytest.raises(ValueError, match="batch width"):
+        an_kernel.Kernel(tiny, x, library=lib, lanes=8)
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_random_forest(seed, lib):
+    rng = np.random.default_rng(seed)
+    tables = tskit.TableCollection(10)
+    for u in range(16):
+        tables.nodes.add_row(flags=int(u < 8), time=max(0, u - 7))
+    # Eight leaves, variable unary ancestors and polytomies, one unused ID.
+    for k in range(10):
+        for u in range(8):
+            tables.edges.add_row(k, k + 1, rng.integers(8, 12), u)
+        for u in range(8, 12):
+            if rng.random() < 0.7:
+                tables.edges.add_row(k, k + 1, rng.integers(12, 15), u)
+        if k not in (2, 4, 5):
+            for offset in (0, 0.5):
+                ancestral = rng.integers(2)
+                site = tables.sites.add_row(k + offset, str(ancestral))
+                if rng.random() < 0.9:
+                    tables.mutations.add_row(site, rng.integers(8), str(1 - ancestral))
+    tables.sort()
+    ts = tables.tree_sequence()
+    solver = an_kernel.Kernel(ts, x, library=lib, compact=True)
+    h = rng.choice([-1, 0, 1], size=(3, ts.num_sites), p=[0.8, 0.1, 0.1])
+    for model in ref.models:
+        args = (model, ref.policies[seed % 3], 0.1, 2.3, 0.08)
+        expected = np.stack([ref.smooth(ts, x, q, *args) for q in h])
+        for tiled in (False, True):
+            prediction = solver.run(h, *args, block=seed + 3, tiled=tiled).prediction
+            np.testing.assert_allclose(prediction, expected, rtol=0, atol=1e-9)

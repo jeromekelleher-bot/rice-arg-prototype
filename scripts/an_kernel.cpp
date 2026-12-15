@@ -12,7 +12,16 @@ using V = double __attribute__((vector_size(LANES * sizeof(double))));
 using Array = std::vector<V>;
 using Ids = std::vector<int>;
 using Vec = std::vector<double>;
-enum Model { GLOBAL, PARENT, GNN, GRAND, HIERARCHY, DIFFUSION, RAW };
+enum Model {
+  GLOBAL,
+  PARENT,
+  GNN,
+  GRAND,
+  HIERARCHY,
+  DIFFUSION,
+  RAW,
+  CONSERVING
+};
 enum Policy { RESET, LOSS, LINEAGE };
 
 struct Input {
@@ -533,6 +542,8 @@ struct Solver {
     }
   }
 };
+extern "C" int batch_lanes() { return LANES; }
+
 extern "C" int smooth(const Input *input) {
   try {
     Solver(*input).solve();

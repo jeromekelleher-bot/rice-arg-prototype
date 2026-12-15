@@ -67,7 +67,7 @@ the rice environment with SciPy. Run from the repository root.
 
 ```sh
 mkdir -p work/allnodes
-g++ -std=c++17 -march=native -O3 -shared -fPIC scripts/an_kernel.cpp -o work/allnodes/kernel.so
+sh scripts/an_build.sh
 export PYTHONPATH=../../tskit-dev/tsls-an-base OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 for script in benchmark native tune report validate; do
     uv run --no-project --python work/a2/bin/python --with scipy python scripts/an_${script}.py
@@ -75,8 +75,8 @@ done
 uv run --no-project --python work/gap/sim/bin/python python scripts/an_simulate.py
 ```
 
-The simulation generator produced 40 paired true and inferred reference
-genealogies for each of three demographic designs. The fixed-rate comparison uses replicates 10 through 39.
+The simulation generator produced 70 paired true and inferred reference
+genealogies for each of three demographic designs. The fixed-rate comparison uses replicates 10 through 39. The independent confirmation uses 40 through 69.
 
 ## Paired simulation design
 

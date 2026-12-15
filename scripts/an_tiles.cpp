@@ -625,7 +625,7 @@ struct Tiles : Solver {
 extern "C" int tiled(const Input *input) {
   try {
     Tiles solver(*input);
-    solver.site_based = (input->model == 7);
+    solver.site_based = (input->model == CONSERVING);
     solver.solve();
     return 0;
   } catch (const std::bad_alloc &) {

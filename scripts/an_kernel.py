@@ -61,6 +61,10 @@ class Kernel:
         compact=False,
     ):
         self.lib = ct.CDLL(str(library))
+        if self.lib.batch_lanes() != lanes:
+            raise ValueError("compiled batch width differs from requested lanes")
+        if not ts.num_sites:
+            raise ValueError("at least one site required")
         self.lib.smooth.argtypes = [ct.POINTER(Input)]
         self.lanes = lanes
         self.original_n = ts.num_nodes
@@ -193,7 +197,7 @@ class Kernel:
                 and not statistics
                 and not len(sites)
             )
-            a.model = 7
+            a.model = len(models)  # CONSERVING follows continuous models
             err = self.lib.tiled(ct.byref(a))
         elif discrete:
             assert (

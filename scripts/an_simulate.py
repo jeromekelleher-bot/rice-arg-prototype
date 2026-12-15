@@ -56,7 +56,7 @@ def replicate(design, seed, folder):
 
 
 if __name__ == "__main__":
-    for i in range(40):
+    for i in range(70):
         for j, design in enumerate(["pan", "split", "mix"]):
             folder = Path("work/allnodes/sim") / design / str(i)
             if not (folder / "queries.npz").exists():
