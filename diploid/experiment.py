@@ -85,6 +85,7 @@ def simulated(seed, mode):
     hidden = []
     y = []
     old = None
+    exit_step = None
     for tree in ref.trees():
         nodes = np.array(list(tree.nodes()))
         if old is not None:

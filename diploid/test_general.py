@@ -21,7 +21,8 @@ class TestGeneral:
         dims = [2, 3, 2, 2, 3]
         gl = [[0, 1, 0], [0.1, 1, 0.4], [1, 1, 1], [0, 0.7, 0], [0, 1, 0]]
         sites = [
-            Site(rng.uniform(0.02, 0.98, n), np.array(l)) for n, l in zip(dims, gl)
+            Site(rng.uniform(0.02, 0.98, n), np.array(gl_row))
+            for n, gl_row in zip(dims, gl)
         ]
         steps = [
             Matrix(np.array(t))
