@@ -11,6 +11,8 @@ class Prediction:
     gp: np.ndarray
     same: np.ndarray
     logp: float
+    reductions: np.ndarray | None = None
+    flow: np.ndarray | None = None
 
 
 class Joint(Kernel):
@@ -25,7 +27,7 @@ class Joint(Kernel):
         )
         self.lib.joint.argtypes = [ct.POINTER(Input)] + [ct.c_void_p] * 3
 
-    def predict(self, y, model, g, local, mu, block=64):
+    def predict(self, y, model, g, local, mu, block=64, adaptive=False, trace=False):
         op = len(models) if model == "conserving" else models.index(model)
         a = Input(self.n, len(self.x), op, 0, 0, block, g, local, mu, 1e-14)
         query = np.ascontiguousarray(y, dtype="i1")
@@ -35,6 +37,14 @@ class Joint(Kernel):
                 arr = query if key == "query" else getattr(self, key, None)
                 if arr is not None:
                     setattr(a, key, arr.ctypes.data)
+        reductions = None
+        if adaptive:
+            reductions = np.zeros((self.m, 2, 3))
+            a.stats = reductions.ctypes.data
+        flow = None
+        if trace:
+            flow = np.zeros((len(self.x), 4))
+            a.posterior = flow.ctypes.data
         gp = np.full((self.m, 3), np.nan)
         link = np.full(self.m, np.nan)
         logp = np.zeros(1)
@@ -48,4 +58,4 @@ class Joint(Kernel):
             and np.allclose(gp.sum(axis=1), 1)
             and gp.min() > -1e-8
         )
-        return Prediction(gp, same, logp[0])
+        return Prediction(gp, same, logp[0], reductions, flow)

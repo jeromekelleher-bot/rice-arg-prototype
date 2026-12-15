@@ -9,10 +9,11 @@ sys.path.insert(0, str(Path("scripts").resolve()))
 sys.path.insert(0, str(Path("diploid").resolve()))
 import an_reference as ref
 import general
+import adaptive
 from joint_model import Joint
 
 
-def exact(ts, y, mode, g, local, mu):
+def exact(ts, y, mode, g, local, mu, reduce=False):
     def coord(x):
         return x * 0.003
 
@@ -49,7 +50,16 @@ def exact(ts, y, mode, g, local, mu):
         p = e.allele if call == -1 else mu + (1 - 2 * mu) * e.allele
         sites.append(general.Site(p, np.ones(3) if call == -1 else np.eye(3)[call]))
     n = len(sites[0].p)
-    a = general.smooth(general.Chain(np.full(n, 1 / n), sites, steps))
+    chain = general.Chain(np.full(n, 1 / n), sites, steps)
+    if reduce:
+        policy = adaptive.Adaptive(0.001, 2)
+
+        def anchors(state, i, backward):
+            return policy(state, i, backward) if sites[i].anchor else state
+
+        a = general.smooth(chain, adaptive.Mixture.start, anchors)
+    else:
+        a = general.smooth(chain)
     return a.gp[ids], a.same, a.log_likelihood
 
 
@@ -93,3 +103,32 @@ class TestJoint:
         np.testing.assert_allclose(p.gp, gp, atol=1e-10, rtol=0)
         np.testing.assert_allclose(p.same, same, atol=1e-10, rtol=0)
         assert abs(p.logp - logp) < 1e-10
+
+    def test_adaptive(self, solver):
+        ts, engine = solver
+        y = np.full(ts.num_sites, -1)
+        y[[0, 5, 8, 13, 16, -1]] = [1, 1, 1, 1, 0, 1]
+        params = ("hierarchy", 2, 3, 0.02)
+        gp, _, logp = exact(ts, y, *params, reduce=True)
+        p = engine.predict(y, *params, adaptive=True)
+        np.testing.assert_allclose(p.gp, gp, atol=1e-10, rtol=0)
+        assert abs(p.logp - logp) < 1e-10
+        assert p.reductions[:, :, 0].max() == 2
+        assert p.reductions[:, :, 2].sum() > 0
+
+    def test_posterior_events_without_observations(self, solver):
+        ts, engine = solver
+        calls = np.full(ts.num_sites, -1)
+        p = engine.predict(calls, "hierarchy", 2, 3, 0.02, trace=True)
+        assert np.all(p.flow >= -1e-12)
+        assert np.all(p.flow <= 1 + 1e-12)
+        # With missing calls no downstream evidence reweights global clocks.
+        np.testing.assert_allclose(
+            p.flow[1:, 2], -np.expm1(-2 * np.diff(engine.x)), atol=1e-12
+        )
+        tree = ts.at(ts.sites_position[0])
+        assert p.flow[0, 0] == pytest.approx(
+            1 - ts.num_samples / len(list(tree.nodes()))
+        )
+        q = engine.predict(calls, "hierarchy", 2, 3, 0.02)
+        np.testing.assert_allclose(p.gp, q.gp, atol=1e-11)

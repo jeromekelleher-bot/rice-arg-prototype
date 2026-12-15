@@ -22,6 +22,82 @@ struct Joint : Tiles {
     site_based = z.model == CONSERVING;
   }
   int call(int s) { return s < 0 ? -1 : z.query[s]; }
+  // Optional greedy pair reductions at an anchor. Work on 2K oriented
+  // products, each factor normalized over the active marginal donors.
+  double reduce(Array &v, Mix &mix, int s) {
+    int r = mix.rank, m = 2 * r;
+    std::vector<std::array<double, 2>> factors(active.size() * m);
+    double w[LANES] = {}, total = 0;
+    for (int i = 0; i < m; i++) {
+      double norm[2] = {};
+      for (size_t t = 0; t < active.size(); t++) {
+        int u = active[t];
+        for (int h = 0; h < 2; h++) {
+          double p = v[u][2 * (i % r) + (h ^ (i / r))] *
+                     (allele[u] == h ? 1 - z.mu : z.mu);
+          factors[i * active.size() + t][h] = p;
+          norm[h] += p;
+        }
+      }
+      w[i] = mix.w[i % r] * norm[0] * norm[1];
+      total += w[i];
+      for (size_t t = 0; t < active.size(); t++)
+        for (int h = 0; h < 2; h++)
+          factors[i * active.size() + t][h] /= norm[h];
+    }
+    for (int i = 0; i < m; i++)
+      w[i] /= total;
+    auto row = [&](int i) { return factors.data() + i * active.size(); };
+    double spent = 0;
+    int forced = 0;
+    while (m > 1) {
+      double best = 1e100;
+      int a = 0, b = 1;
+      for (int i = 0; i < m; i++)
+        for (int j = i + 1; j < m; j++) {
+          double d[2] = {};
+          for (size_t t = 0; t < active.size(); t++)
+            for (int h = 0; h < 2; h++)
+              d[h] += std::abs(row(i)[t][h] - row(j)[t][h]);
+          double cost = w[i] * w[j] / (w[i] + w[j]) * d[0] * d[1];
+          if (cost < best) {
+            best = cost;
+            a = i;
+            b = j;
+          }
+        }
+      if (spent + best > 0.001) {
+        if (m <= K)
+          break;
+        forced++;
+      }
+      spent += best;
+      double sum = w[a] + w[b];
+      for (size_t t = 0; t < active.size(); t++) {
+        for (int h = 0; h < 2; h++)
+          row(a)[t][h] = (row(a)[t][h] * w[a] + row(b)[t][h] * w[b]) / sum;
+        row(b)[t] = row(m - 1)[t];
+      }
+      w[a] = sum;
+      w[b] = w[m - 1];
+      m--;
+    }
+    mix.rank = m;
+    for (int i = 0; i < m; i++)
+      mix.w[i] = w[i];
+    for (size_t t = 0; t < active.size(); t++) {
+      V value = {};
+      for (int i = 0; i < m; i++)
+        for (int h = 0; h < 2; h++)
+          value[2 * i + h] = row(i)[t][h];
+      v[active[t]] = value;
+    }
+    int offset = 6 * s + (&mix == &right ? 3 : 0);
+    z.stats[offset] = m;
+    z.stats[offset + 1] = spent;
+    z.stats[offset + 2] = forced;
+    return total;
+  }
   // Observe and orient at the latest heterozygote. When full, forget
   // the oldest phase bit by averaging the two conditional marginals.
   double observe(Array &v, Mix &mix, int s) {
@@ -29,6 +105,8 @@ struct Joint : Tiles {
     if (y < 0)
       return 1;
     decode(s);
+    if (z.stats && y == 1 && mix.anchored)
+      return reduce(v, mix, s);
     int r = mix.rank, branches = y == 1 && mix.anchored ? 2 : 1;
     int m = r * branches, group_size = m > K ? 2 : 1;
     V mass[2] = {};
@@ -200,6 +278,89 @@ struct Joint : Tiles {
     for (int u : core)
       group[u] = -1;
   }
+  // Diagnostic replay on short panels only. Full active-node messages
+  // give an independent check of the tile approximation and reveal
+  // events hidden by grouping. Each output averages over the two homologs.
+  double fraction(const Cross &all, const Cross &subset) {
+    double num = 0, denom = 0;
+    for (int i = 0; i < left.rank; i++)
+      for (int j = 0; j < right.rank; j++) {
+        double w = left.w[i] * right.w[j];
+        for (int a = 0; a < 2; a++) {
+          int u = 2 * i, v = 2 * j + a, t = 2 * j + 1 - a;
+          double x = all.a[u][v], y = all.a[u + 1][t];
+          num += w * (x * subset.a[u + 1][t] + subset.a[u][v] * y);
+          denom += 2 * w * x * y;
+        }
+      }
+    return num / denom;
+  }
+  void trace() {
+    if (z.model != HIERARCHY || z.l <= 0 || z.stats)
+      throw std::runtime_error("expected fixed hierarchy");
+    Array f(n), b(n);
+    std::vector<Array> saved(z.events);
+    std::vector<Mix> weight(z.events);
+    seek(0);
+    for (int u : active)
+      f[u] = V{} + 1. / active.size();
+    for (int k = 0; k < z.events; k++) {
+      if (k) {
+        propagate(f, z.x[k] - z.x[k - 1], false);
+        edit(k, true, &f);
+      }
+      logp += std::log(observe(f, left, z.site[k]));
+      save(f, saved[k]);
+      weight[k] = left;
+    }
+    for (int u : active)
+      b[u][0] = b[u][1] = 1;
+    for (int k = z.events - 1; k >= 0; k--) {
+      left = weight[k];
+      restore(saved[k], f);
+      int s = z.site[k];
+      if (s >= 0) {
+        at(s, f, b);
+        if (call(s) < 0) {
+          Cross all, ancestral;
+          for (int u : active) {
+            all.add(f[u], b[u]);
+            if (!z.is_sample[u])
+              ancestral.add(f[u], b[u]);
+          }
+          z.posterior[4 * k] = fraction(all, ancestral);
+        }
+        observe(b, right, s);
+      }
+      if (!k)
+        break;
+      edit(k, false, &b);
+      left = weight[k - 1];
+      restore(saved[k - 1], f);
+      double d = z.x[k] - z.x[k - 1];
+      // den[u] is the probability that neither a global clock nor
+      // any applicable subtree clock rang on this interval.
+      propagate(f, d, false);
+      Cross all, forced, none, global;
+      V mass = {}, likelihood = {};
+      for (size_t h = 0; h < active.size(); h++) {
+        int u = active[h];
+        V x = saved[k - 1][h];
+        all.add(f[u], b[u]);
+        none.add(x, b[u], den[u]);
+        mass += x;
+        likelihood += b[u];
+      }
+      if (z.offset[k] != z.offset[k + 1])
+        for (int u : dest)
+          forced.add(f[u], b[u]);
+      global.add(mass, likelihood, -std::expm1(-z.g * d) / active.size());
+      z.posterior[4 * k + 1] = fraction(all, forced);
+      z.posterior[4 * k + 2] = fraction(all, global);
+      z.posterior[4 * k + 3] = 1 - fraction(all, none) - z.posterior[4 * k + 2];
+      propagate(b, d, true);
+    }
+  }
   void solve() {
     Ids cuts{0};
     for (int k = 1; k < z.events; k++)
@@ -278,7 +439,10 @@ struct Joint : Tiles {
 extern "C" int joint(Input *in, double *gp, double *link, double *logp) {
   try {
     Joint s(*in, gp, link);
-    s.solve();
+    if (in->posterior)
+      s.trace();
+    else
+      s.solve();
     *logp = s.logp;
     return 0;
   } catch (std::exception &) {
