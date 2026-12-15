@@ -8,4 +8,4 @@ partition.so: partition.cpp
 	$(CXX) -std=c++17 -O3 -march=native -shared -fPIC $< -o $@
 
 test: all
-	uv run python -m pytest -q test_diploid.py test_tree.py
+	uv run python -m pytest -q test_diploid.py test_tree.py test_general.py
