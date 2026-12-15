@@ -395,3 +395,15 @@ search helped much more than turning off marker clustering. Run
 imp-segment 0.1 cM and an additional step sweep, without modifying
 Beagle. We added this comparison after inspecting the first panmictic
 results. Do not attribute the original margin to ancestral copying.
+
+For the [calibrated admixture panels](calibrated-mix.csv) at 100 markers,
+grandparent moves reduced all-node RMSE by 2.23% on true trees and 1.80%
+on inferred trees versus global copying. Across all designs and both
+densities the [local comparison](beagle-local.csv) gives RMSE 0.150325 for
+true-tree grandparent moves and 0.150626 for the normalised hierarchy.
+These are exploratory comparisons among multiple models.
+
+After the two sensitivity runs, `an_sensitivity.py` selects Beagle settings
+by training error across the three grids and reports paired contrasts
+against that expanded benchmark. Interpret the expanded grid as a
+sensitivity check because its scope was informed by evaluation results.

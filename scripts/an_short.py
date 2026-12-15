@@ -10,42 +10,52 @@ from an_beagle import densities, errors, load, out, rates, score, stock
 from an_pairs import base, designs
 
 
+def grid(tag):
+    if tag == "unclustered":
+        return [("manual", g, e, 0) for g, e in itertools.product(rates, errors)]
+    if tag == "short":
+        settings = [
+            ("manual", g, e, 0.0005, 0.005, 0.1)
+            for g, e in itertools.product(rates, errors)
+        ]
+        settings.extend(
+            ("manual", 1, 0.0005, 0.0005, step, 0.1) for step in (0.001, 0.01, 0.02)
+        )
+        settings.extend(
+            ("manual", g, e, 0, 0.005, 0.1)
+            for g, e in itertools.product((1, 4), (0.0005, 0.002, 0.01))
+        )
+        return settings
+    raise ValueError(tag)
+
+
 def train(job):
-    design, i = job
+
+    design, i, tag = job
     a = load(design, i)
-    path = a.directory / "short-train.csv"
+    path = a.directory / f"{tag}-train.csv"
     if path.exists():
         return
     with path.with_suffix(".tmp").open("w") as file:
         w = csv.writer(file, lineterminator="\n")
         for n in densities:
-            settings = [
-                ("manual", g, e, 0.0005, 0.005, 0.1)
-                for g, e in itertools.product(rates, errors)
-            ]
-            settings.extend(
-                ("manual", 1, 0.0005, 0.0005, step, 0.1) for step in (0.001, 0.01, 0.02)
-            )
-            settings.extend(
-                ("manual", g, e, 0, 0.005, 0.1)
-                for g, e in itertools.product((1, 4), (0.0005, 0.002, 0.01))
-            )
+            settings = grid(tag)
             for s in settings:
                 w.writerow([n, json.dumps(s), *score(a, n, stock(a, n, s))])
     path.with_suffix(".tmp").replace(path)
     print("train", design, i, flush=True)
 
 
-def choose():
+def choose(tag):
     data = {n: {} for n in densities}
     for d, i in itertools.product(designs, range(10)):
-        with (base / d / str(i) / "short-train.csv").open() as file:
+        with (base / d / str(i) / f"{tag}-train.csv").open() as file:
             for n, s, calls, sse in csv.reader(file):
                 data[int(n)].setdefault(tuple(json.loads(s)), []).append(
                     (int(calls), float(sse))
                 )
     best = {}
-    with (out / "short-training.csv").open("w") as file:
+    with (out / f"{tag}-training.csv").open("w") as file:
         w = csv.writer(file, lineterminator="\n")
         w.writerow(["typed", "setting", "calls", "rmse", "selected"])
         for n, grid in data.items():
@@ -67,26 +77,34 @@ def choose():
 
 
 def evaluate(job):
-    d, i, best = job
+    d, i, best, tag = job
     a = load(d, i)
-    path = a.directory / "short.csv"
+    path = a.directory / f"{tag}.csv"
     if path.exists():
         return
     with path.with_suffix(".tmp").open("w") as file:
         w = csv.writer(file, lineterminator="\n")
         for n in densities:
             s = best[n]
-            for label, setting in [
-                ("short", s),
-                ("step_only", ("manual", 1, 0.0005, 0.0005, 0.005, 0.1)),
-            ]:
+            control = (
+                ("step_only", ("manual", 1, 0.0005, 0.0005, 0.005, 0.1))
+                if tag == "short"
+                else ("cluster_only", ("manual", 1, 0.0005, 0))
+            )
+            for label, setting in [(tag, s), control]:
                 w.writerow([n, label, *score(a, n, stock(a, n, setting))])
     path.with_suffix(".tmp").replace(path)
     print("test", d, i, flush=True)
 
 
-if __name__ == "__main__":
+def run(tag):
     with ThreadPoolExecutor(2) as pool:
-        list(pool.map(train, itertools.product(designs, range(10))))
-        best = choose()
-        list(pool.map(evaluate, itertools.product(designs, range(10, 40), [best])))
+        list(pool.map(train, itertools.product(designs, range(10), [tag])))
+        best = choose(tag)
+        list(
+            pool.map(evaluate, itertools.product(designs, range(10, 40), [best], [tag]))
+        )
+
+
+if __name__ == "__main__":
+    run("short")
