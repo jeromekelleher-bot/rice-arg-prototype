@@ -174,15 +174,20 @@ def report():
                 "matched_uniform",
                 "shuffled",
                 "ratio_to_uniform",
-                "lower",
-                "upper",
+                "uniform_lower",
+                "uniform_upper",
                 "ratio_to_shuffled",
-                "lower",
-                "upper",
+                "shuffled_lower",
+                "shuffled_upper",
                 "stationary_tv",
             ]
         )
         for design in designs:
+            if not all(
+                (base / design / str(i) / "mechanism.csv").exists()
+                for i in range(10, 40)
+            ):
+                continue
             groups = {model: [] for model in models[1:]}
             for i in range(10, 40):
                 with (base / design / str(i) / "mechanism.csv").open() as f:

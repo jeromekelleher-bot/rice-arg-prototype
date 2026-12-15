@@ -283,3 +283,13 @@ The primary decision uses original transfer arms together. For rematching
 compare just the two corresponding original arms. Scores by population
 use the five-cluster projection from the opposite chromosome. Costs are
 per-batch CPU totals excluding setup, with process high-water memory.
+
+The [short-window controls](mechanism.csv) show substantial stationary
+bias on panmictic reference trees for parent, GNN and grandparent moves
+(mean total variation 0.168, 0.175 and 0.144). Hierarchical refresh and
+diffusion preserve uniform weights on each fixed tree to numerical precision.
+The grandparent ratio against matched uniform is 0.9998 (0.9989–1.0010).
+This short-window contrast alone cannot explain the gain on full panels.
+Unscaled hierarchy improves on both matched and shuffled controls in
+these windows, even though its absolute accuracy was poor across full
+inferred panels. Comparing like switch rates matters.
