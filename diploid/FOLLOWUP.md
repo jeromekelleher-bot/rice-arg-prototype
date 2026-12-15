@@ -127,11 +127,21 @@ replicates per setting this is descriptive evidence. These experiments
 change several features together, including segment length, demography,
 marker selection and donor number.
 
+We repeated the 128-donor growth panels with tsinfer using only the
+reference haplotypes, checking every site position and donor genotype.
+With inferred trees, all-node copying won on four of six dense panels
+and two of six sparse panels. Dense RMSE was .10595 vs .10615 for the
+sample hierarchy, shrinking the true-tree gain from 1.10% to 0.19%.
+Sparse RMSE was .17562 vs .17475. All-node copying made 104 vs 105
+dense switches and 168 vs 173 sparse switches. Both donor choices
+remained ahead of transferred Beagle on dosage (.11031 dense, .18073
+sparse). See the [paired inferred results](results/joint/growth-inferred.csv).
+
 **Recommendation.** Keep both donor choices in the evaluation. The
 subtree clocks can help with either. Ancestral eligibility looks
 especially promising for dense growth panels with known genealogy.
-The cost of ARG inference in that setting still needs to be measured
-before extrapolating to real panels.
+The 2,048-donor growth results use true trees only. The inferred
+128-donor results caution against extrapolating to real panels.
 
 ## Reproducing the comparisons
 
@@ -151,6 +161,7 @@ uv run --with scipy python scripts/joint_ablation.py
 uv run --with scipy python scripts/joint_adaptive.py
 uv run --with scipy python scripts/joint_ablation.py --adaptive
 uv run --with scipy python scripts/joint_growth_tips.py
+uv run --python work/gap/sim/bin/python --with scipy python scripts/joint_growth_inferred.py
 uv run --with scipy python scripts/joint_summary.py
 ```
 
