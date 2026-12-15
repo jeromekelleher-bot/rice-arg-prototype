@@ -247,3 +247,19 @@ Run `an_unary.py` to subdivide terminal edges of every fourth sample, then
 remove unary nodes by simplification. Original sample genotypes must match
 at every site. This changes which ancestral alleles and identities are
 available to the HMM. The removal also affects pre-existing unary nodes.
+
+[Simulation calibration settings](simulation-settings.csv) are fixed before
+evaluation. Forty-four of 56 comparisons select the smallest tested mismatch
+probability (0.002). At 100 typed sites the global models also select the
+highest tested rate (4). These are grid choices and need not be continuous
+optima.
+
+For independent chromosome transfer, compile `an_tiles.cpp` with eight
+lanes as `work/allnodes/transfer.so`. The discrete conserving mode holds
+departed mass pending until the next site, including across site-free
+trees. The [site-to-site diagnostics](diagnostics2000.csv) serve as a
+numerical reference. The transfer runner can generate the frozen upstream
+model's predictions with `an_transfer.py --baseline` before local model
+selection. It does not score predictions. Run without the flag once the
+two local models have been frozen. Preserve all batches in
+`work/allnodes/transfer` until scoring.
