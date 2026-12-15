@@ -5,7 +5,8 @@ import pytest
 import tskit
 import msprime
 from adaptive import Adaptive, Mixture
-from general import Site
+import tsls
+from general import Site, Chain, Joint, Matrix, smooth
 from overlay import Forest, Vector, mutation_vector, transfer
 
 
@@ -107,3 +108,62 @@ class TestOverlay:
                 dense = a / z[:, None]
                 full(Mixture(left, dense[:2], dense[2:4]), 0, False)
                 assert short.history[0].bound == pytest.approx(full.history[0].bound)
+
+    def test_explicit_haploid_engine(self, ts):
+        # The returning donor 4 must not retain its path from site 0.
+        tables = ts.dump_tables()
+        for x, u in [(0.2, 4), (0.7, 1), (2.3, 4), (2.8, 0)]:
+            j = tables.sites.add_row(x, "0")
+            tables.mutations.add_row(j, u, "1")
+        tables.sort()
+        ts = tables.tree_sequence()
+        g = np.array([1, -1, 1, -1, 2], dtype="i1")
+        r = np.array([0.0, 0.04, 0.12, 0.17, 0.08])
+        mu = np.where(g < 0, 0.0, 0.05)
+        engine = tsls.AlleleProbabilities(tsls.Index(ts), model="tree_nodes")
+        pairs = []
+        weights = []
+        for bit in (0, 1):
+            h = np.array([0, -1, bit, -1, 1], dtype="i1")
+            k = h.copy()
+            k[g == 1] = 1 - h[g == 1]
+            p, a = engine.run(h, r, mu)
+            q, b = engine.run(k, r, mu)
+            pairs.append(
+                np.column_stack(
+                    (
+                        p[:, 0] * q[:, 0],
+                        p[:, 0] * q[:, 1] + p[:, 1] * q[:, 0],
+                        p[:, 1] * q[:, 1],
+                    )
+                )
+            )
+            weights.append(np.prod(a * b))
+        sites = []
+        steps = []
+        prev = None
+        alive = set()
+        for tree in ts.trees():
+            nodes = list(tree.nodes())
+            alive.intersection_update(nodes)
+            for site in tree.sites():
+                i = site.id
+                if prev is not None:
+                    keep = np.equal.outer(prev, nodes) * np.isin(nodes, list(alive))
+                    steps.append(Matrix((1 - r[i]) * keep + r[i] / len(nodes)))
+                prev = nodes
+                alive = set(nodes)
+                v = mutation_vector(site, "1")
+                p = np.array(list(decode(tree, v).values()))
+                gl = np.ones(3) if g[i] < 0 else np.eye(3)[g[i]]
+                sites.append(Site(mu[i] + (1 - 2 * mu[i]) * p, gl))
+        n = len(sites[0].p)
+        chain = Chain(np.full(n, 1 / n), sites, steps)
+        for start in (Joint.start, Mixture.start):
+            result = smooth(chain, start)
+            assert result.log_likelihood == pytest.approx(np.log(2 * sum(weights)))
+            assert result.same[0] == pytest.approx(weights[0] / sum(weights))
+            expected = np.average(pairs, axis=0, weights=weights)
+            np.testing.assert_allclose(
+                result.gp[g < 0], expected[g < 0], atol=1e-12, rtol=0
+            )
