@@ -139,8 +139,11 @@ def stock(a, n, setting):
     if setting[0] == "ne":
         cmd.extend(["em=false", f"ne={setting[1]}"])
     elif setting[0] == "manual":
-        _, g, mu, c = setting
+        _, g, mu, c, *search = setting
         cmd.extend(["em=false", f"ne={g * 10000:g}", f"err={mu}", f"cluster={c}"])
+        if search:
+            step, segment = search
+            cmd.extend([f"imp-step={step}", f"imp-segment={segment}"])
     proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
     if proc.returncode:
         raise RuntimeError(proc.stdout + proc.stderr)

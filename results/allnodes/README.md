@@ -377,3 +377,21 @@ clustering off on training replicates. This sensitivity analysis was
 added after inspecting the panmictic results. It retains the original
 evaluation scores and also changes clustering alone at the selected
 settings. There are no changes to the ARG models for this analysis.
+
+### Original stock grid on 90 paired replicates
+
+Across 2,856,408 hidden dosage calls over both masks, upstream conserving
+on true trees scored 0.151247 against 0.176991 for the initial stock grid.
+The [ratio](beagle-native.csv) was 0.8545 (0.8427–0.8664). It won 89 of
+90 [paired replicates](beagle-replicates.csv). Applying the frozen model
+to inferred trees raised RMSE by 1.01% (0.66–1.38%). Refitting the inferred
+model reduced this gap to 0.89% (0.60–1.17%). The initial advantage over
+Beagle was much larger at 100 markers than 25.
+
+A **short-panel sensitivity** is essential here. The whole region spans
+0.25 cM. In one training panel reducing the step size for Beagle's IBS
+search helped much more than turning off marker clustering. Run
+`an_short.py` for the extra stock Beagle grid, using imp-step 0.005 cM,
+imp-segment 0.1 cM and an additional step sweep, without modifying
+Beagle. We added this comparison after inspecting the first panmictic
+results. Do not attribute the original margin to ancestral copying.
