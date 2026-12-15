@@ -541,3 +541,13 @@ of 0.076491 and 0.076546 are 0.90% and 0.83% below the global control.
 Both still prefer the upper edge of the expanded local rate grid.
 Only raw hierarchy preferred losing probability at departures. The
 100K experiments use the first row for each family in this table.
+
+## 100K development results
+
+Across [1,949,140 hidden calls](local-train.csv) from the same ten
+accessions, GNN gave 0.079651 RMSE, improving on global by 0.61%.
+It was 1.39% above Beagle. Parent and diffusion were 1.56% and 1.59%
+above Beagle. The advantage over Beagle on the short tuning windows
+did not carry to the two longer intervals. The GNN prototype used
+2,932 CPU seconds compared with 275 for continuous global copying.
+These CPU totals include checkpoint replay and exclude input loading.
