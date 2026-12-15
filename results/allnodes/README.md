@@ -211,3 +211,21 @@ a sample-only process. Short-lived internal states leave before or at the
 next observation, with follow-up ending at the last site. Effective donor
 number is the inverse sum of squared posterior weights. Near and far use
 the median genetic distance to the closest observation within each interval.
+
+## Calibration sequence
+
+For simulations, run `an_calibrate_sim.py` after generating panels.
+Replicates 0–9 per design supply two training diploids per panel, one
+from each half of the sample. Pool across designs and independently
+minimise dosage SSE for each marker density, tree source, model and state
+space. Then score the other 30 replicates per design on all 12 diploids.
+
+For rice compile a second copy of the tile library with `-DLANES=8`
+as `work/allnodes/tiles8.so`. Run `an_develop.py --early` for the
+three completed grids or `an_develop.py` for all families after screening.
+Refine the leading setting of each family on ten diploids, including
+joint rate and mismatch reductions, the upstream rate and mismatch anchor,
+and loss and lineage departure alternatives. Retain one per family on
+the full development intervals. The separate 40-accession validation
+chooses the two local models for chromosome transfer. Validation intervals
+at this stage are exploratory and pointwise.

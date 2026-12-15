@@ -10,10 +10,10 @@ from an_pairs import base, designs, models
 out = Path("results/allnodes")
 
 
-def read(design):
+def read(design, tag="fixed"):
     groups = {}
     for i in range(10, 40):
-        path = base / design / str(i) / "fixed.csv"
+        path = base / design / str(i) / f"{tag}.csv"
         if not path.exists():
             return {}
         with path.open() as file:
@@ -33,10 +33,10 @@ def estimate(x, boot):
     return point, draws, np.sqrt(hap_sse.sum() / (counts.sum() * 2)), time.mean()
 
 
-def report(design, groups):
+def report(design, groups, tag="fixed"):
     boot = np.random.default_rng(42).integers(30, size=(10000, 30))
     scores = {key: estimate(v, boot) for key, v in groups.items()}
-    with (out / f"fixed-{design}.csv").open("w") as file:
+    with (out / f"{tag}-{design}.csv").open("w") as file:
         w = csv.writer(file, lineterminator="\n")
         w.writerow(
             [
