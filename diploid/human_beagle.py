@@ -36,37 +36,7 @@ def run(folder, jar):
     pos = data["pos"]
     typed = data["typed"]
     panel = np.load(folder / "human.npy", mmap_mode="r")
-    write(folder / "ref.vcf", pos, panel, True)
-    obs = data["truth"][:, typed].T
-    target = np.stack((obs == 2, obs >= 1), axis=2).reshape(len(obs), -1)
-    write(folder / "gt.vcf", pos[typed], target, False)
-    cmd = [
-        "java",
-        "-Xmx2500m",
-        "-jar",
-        str(jar.resolve()),
-        "gt=gt.vcf",
-        "ref=ref.vcf",
-        "out=joint",
-        "nthreads=2",
-        "seed=73",
-    ]
-    subprocess.run(cmd, cwd=folder, check=True, stdout=subprocess.DEVNULL)
-    phase = np.zeros((8, len(pos)), dtype="i1")
-    dose = np.zeros((8, len(pos)))
-    with gzip.open(folder / "joint.vcf.gz", "rt") as f:
-        for line in f:
-            if line.startswith("#CHROM"):
-                assert line.split()[9:] == [f"gt{i}" for i in range(8)]
-                break
-        for j, line in enumerate(f):
-            row = line.split()
-            assert int(row[1]) == pos[j]
-            assert row[8] == "GT:DS"
-            for i, call in enumerate(row[9:]):
-                phase[i, j] = int(call[0])
-                dose[i, j] = float(call.split(":")[1])
-    assert j + 1 == len(pos)
+    phase, dose = predict(folder, jar, pos, panel, typed, data["truth"][:, typed])
     np.save(folder / "prephase.npy", phase[:, typed])
     engine = tsls.AlleleProbabilities(index_panel(panel[:, :64]))
     r = -np.expm1(-np.diff(data["x"], prepend=0))
@@ -96,6 +66,41 @@ def run(folder, jar):
                     )
                 )
             )
+
+
+def predict(folder, jar, pos, panel, typed, calls):
+    write(folder / "ref.vcf", pos, panel, True)
+    obs = calls.T
+    target = np.stack((obs == 2, obs >= 1), axis=2).reshape(len(obs), -1)
+    write(folder / "gt.vcf", pos[typed], target, False)
+    cmd = [
+        "java",
+        "-Xmx2500m",
+        "-jar",
+        str(jar.resolve()),
+        "gt=gt.vcf",
+        "ref=ref.vcf",
+        "out=joint",
+        "nthreads=2",
+        "seed=73",
+    ]
+    subprocess.run(cmd, cwd=folder, check=True, stdout=subprocess.DEVNULL)
+    phase = np.zeros((len(calls), len(pos)), dtype="i1")
+    dose = np.zeros((len(calls), len(pos)))
+    with gzip.open(folder / "joint.vcf.gz", "rt") as f:
+        for line in f:
+            if line.startswith("#CHROM"):
+                assert line.split()[9:] == [f"gt{i}" for i in range(len(calls))]
+                break
+        for j, line in enumerate(f):
+            row = line.split()
+            assert int(row[1]) == pos[j]
+            assert row[8] == "GT:DS"
+            for i, call in enumerate(row[9:]):
+                phase[i, j] = int(call[0])
+                dose[i, j] = float(call.split(":")[1])
+    assert j + 1 == len(pos)
+    return phase, dose
 
 
 if __name__ == "__main__":
