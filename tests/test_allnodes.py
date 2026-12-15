@@ -10,6 +10,7 @@ import pytest
 import tskit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import an_beagle
 import an_controls
 import an_decision
 import an_develop
@@ -17,6 +18,7 @@ import an_kernel
 import an_pair_report
 import an_pairs
 import an_reference as ref
+import an_sim_report
 
 
 @pytest.fixture(scope="module")
@@ -249,3 +251,34 @@ class TestEvaluation:
         assert s in values
         assert {v.policy for v in values} == set(ref.policies)
         assert max(v.local for v in values) == 30
+
+
+class TestPhasedBenchmark:
+    def test_mask_and_dosage(self, tiny, tmp_path):
+        calls = np.array([[0, 1, 1], [1, 1, 0], [0, 0, 1], [1, 0, 1]], dtype="i1")
+        panel = an_beagle.Panel(
+            tmp_path, {"true": tiny}, calls, np.array([1, 0, 2]), np.array([2, 4, 7])
+        )
+        an_beagle.write_vcf(tmp_path / "gt.vcf", "Q", panel.positions, calls, [1])
+        variants = [
+            s
+            for s in (tmp_path / "gt.vcf").read_text().splitlines()
+            if not s.startswith("#")
+        ]
+        assert len(variants) == 1
+        cols = variants[0].split("\t")
+        assert cols[1] == "4" and cols[9:] == ["1|1", "0|0"]
+        score = an_beagle.score(panel, 1, np.zeros((2, 3)))
+        assert score == (4, 7)
+
+    def test_replicate_pairing(self):
+        boot = an_sim_report.bootstrap(3)
+        assert boot.shape == (10000, 90)
+        for j in range(3):
+            assert (boot[:, 30 * j : 30 * j + 30] // 30 == j).all()
+        a = np.column_stack([np.arange(1, 91), np.arange(1, 91) * 0.01])
+        b = a.copy()
+        b[:, 1] *= 4
+        stats = an_sim_report.compare(a, b, boot)
+        np.testing.assert_allclose(stats[3:6], 0.5)
+        assert stats[-2:] == [90, 90]

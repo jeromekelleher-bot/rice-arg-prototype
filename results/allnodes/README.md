@@ -304,3 +304,28 @@ as well as the ones we added, and can change the lifetime of a donor.
 The global model therefore depends on how an inferred genealogy is
 represented, even with identical sample genotypes. Run `an_rice_unary.py`
 for a corresponding ten-accession sensitivity check with unmodified tsls.
+
+## Direct phased Beagle simulation benchmark
+
+Run `an_compare.py` followed by `an_sim_report.py` with stock Beagle
+5.5 (27Feb25.75f) at `work/beagle.jar`. The SHA-256 digest is
+`7319f4af9638be05c18dcc1bfb8fb41a58a09293507ebf0d54617d0e40df5a70`.
+Reference VCFs contain all 128 donor haplotypes. Query VCFs expose only
+the nested 25 or 100 typed markers on 24 phased haplotypes. The map is
+1 cM/Mb. Check marker and sample order, alleles and typed dosages before
+using Beagle's DS field on hidden sites. Simulated positions move from
+zero-based to one-based coordinates for both methods.
+
+Select from stock defaults, generating Ne with EM disabled, and the
+Cartesian product of Ne multipliers 0.25, 1, 4 and 16, mismatch 0.0005,
+0.002, 0.01 and 0.04, and cluster 0.005 or 0.0005 cM with EM disabled.
+Use the same Ne multipliers and mismatches for upstream tree_nodes and
+conserving, with per-base hazard 4 Ne r / 128. Verify the matched-odds
+all_nodes prediction on the first query of each tree_nodes run.
+
+See [the additional success criterion](PLAN.md#8-additional-success-criterion-agreed-during-execution).
+The primary row is pooled, both densities, true over beagle. Report
+replicate wins as well as a paired, design-stratified bootstrap. Entries
+labelled inferred_frozen use the upstream setting learned on true trees.
+Other inferred entries use the corresponding inferred training replicates.
+The calibrated local models use their earlier, smaller training grid.
