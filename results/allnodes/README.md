@@ -293,3 +293,14 @@ This short-window contrast alone cannot explain the gain on full panels.
 Unscaled hierarchy improves on both matched and shuffled controls in
 these windows, even though its absolute accuracy was poor across full
 inferred panels. Comparing like switch rates matters.
+
+Across the [90 unary controls](unary.csv), inserting unary nodes on a
+quarter of terminal branches changed global RMSE by at most 0.11% per
+design. Removing all unary nodes improved it by 1.47% under panmixia
+(95% interval 0.49–2.51%) and by 1.22% with admixture (0.57–1.91%).
+For the split design the 0.54% improvement was inconclusive. The two
+perturbations are asymmetric. Simplification removes pre-existing nodes
+as well as the ones we added, and can change the lifetime of a donor.
+The global model therefore depends on how an inferred genealogy is
+represented, even with identical sample genotypes. Run `an_rice_unary.py`
+for a corresponding ten-accession sensitivity check with unmodified tsls.
