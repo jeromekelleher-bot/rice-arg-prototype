@@ -27,9 +27,20 @@ class Joint(Kernel):
         )
         self.lib.joint.argtypes = [ct.POINTER(Input)] + [ct.c_void_p] * 3
 
-    def predict(self, y, model, g, local, mu, block=64, adaptive=False, trace=False):
+    def predict(
+        self,
+        y,
+        model,
+        g,
+        local,
+        mu,
+        block=64,
+        adaptive=False,
+        trace=False,
+        samples=False,
+    ):
         op = len(models) if model == "conserving" else models.index(model)
-        a = Input(self.n, len(self.x), op, 0, 0, block, g, local, mu, 1e-14)
+        a = Input(self.n, len(self.x), op, 0, samples, block, g, local, mu, 1e-14)
         query = np.ascontiguousarray(y, dtype="i1")
         assert query.shape == (self.m,) and 0 < mu < 1
         for key, dtype in a._fields_:

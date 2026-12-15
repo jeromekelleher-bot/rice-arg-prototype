@@ -13,12 +13,20 @@ import adaptive
 from joint_model import Joint
 
 
-def exact(ts, y, mode, g, local, mu, reduce=False):
+def exact(ts, y, mode, g, local, mu, reduce=False, samples=False):
     def coord(x):
         return x * 0.003
 
     it = ref.steps(
-        ts, coord, y, "global" if mode == "conserving" else mode, "global", g, local, mu
+        ts,
+        coord,
+        y,
+        "global" if mode == "conserving" else mode,
+        "global",
+        g,
+        local,
+        mu,
+        samples=samples,
     )
     sites = []
     steps = []
@@ -132,3 +140,15 @@ class TestJoint:
         )
         q = engine.predict(calls, "hierarchy", 2, 3, 0.02)
         np.testing.assert_allclose(p.gp, q.gp, atol=1e-11)
+
+    @pytest.mark.parametrize("local", [0, 3])
+    def test_sample_subtrees(self, solver, local):
+        ts, engine = solver
+        y = np.full(ts.num_sites, -1)
+        y[[0, 5, 8, 13, -1]] = [1, 0, 2, 1, 0]
+        params = ("hierarchy", 2, local, 0.02)
+        gp, same, logp = exact(ts, y, *params, samples=True)
+        p = engine.predict(y, *params, samples=True)
+        np.testing.assert_allclose(p.gp, gp, atol=1e-10, rtol=0)
+        np.testing.assert_allclose(p.same, same, atol=1e-10, rtol=0)
+        assert abs(p.logp - logp) < 1e-10

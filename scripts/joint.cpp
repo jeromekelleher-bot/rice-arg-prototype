@@ -295,15 +295,16 @@ struct Joint : Tiles {
       }
     return num / denom;
   }
-  void trace() {
-    if (z.model != HIERARCHY || z.l <= 0 || z.stats)
+  void full_vectors() {
+    if (z.model != HIERARCHY || (!z.samples && z.l <= 0) || z.stats ||
+        (z.samples && z.posterior))
       throw std::runtime_error("expected fixed hierarchy");
     Array f(n), b(n);
     std::vector<Array> saved(z.events);
     std::vector<Mix> weight(z.events);
     seek(0);
-    for (int u : active)
-      f[u] = V{} + 1. / active.size();
+    for (int u : donor)
+      f[u] = V{} + 1. / donor.size();
     for (int k = 0; k < z.events; k++) {
       if (k) {
         propagate(f, z.x[k] - z.x[k - 1], false);
@@ -313,7 +314,7 @@ struct Joint : Tiles {
       save(f, saved[k]);
       weight[k] = left;
     }
-    for (int u : active)
+    for (int u : donor)
       b[u][0] = b[u][1] = 1;
     for (int k = z.events - 1; k >= 0; k--) {
       left = weight[k];
@@ -321,7 +322,7 @@ struct Joint : Tiles {
       int s = z.site[k];
       if (s >= 0) {
         at(s, f, b);
-        if (call(s) < 0) {
+        if (z.posterior && call(s) < 0) {
           Cross all, ancestral;
           for (int u : active) {
             all.add(f[u], b[u]);
@@ -335,6 +336,10 @@ struct Joint : Tiles {
       if (!k)
         break;
       edit(k, false, &b);
+      if (z.samples) {
+        propagate(b, z.x[k] - z.x[k - 1], true);
+        continue;
+      }
       left = weight[k - 1];
       restore(saved[k - 1], f);
       double d = z.x[k] - z.x[k - 1];
@@ -439,8 +444,8 @@ struct Joint : Tiles {
 extern "C" int joint(Input *in, double *gp, double *link, double *logp) {
   try {
     Joint s(*in, gp, link);
-    if (in->posterior)
-      s.trace();
+    if (in->posterior || in->samples)
+      s.full_vectors();
     else
       s.solve();
     *logp = s.logp;

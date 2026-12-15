@@ -26,22 +26,23 @@ def inputs():
     return data
 
 
-def contrasts(data):
+def contrasts(data, pairs=None):
     rng = np.random.default_rng(1974)
     draws = rng.multinomial(30, np.full(30, 1 / 30), size=(10000, 3)).reshape(10000, -1)
-    pairs = [
-        ("hierarchy", m)
-        for m in [
-            "samples",
-            "global",
-            "conserving",
-            "beagle-phase",
-            "true-phase",
-            "matched-samples",
-            "grand",
-            "rank8",
-        ]
-    ] + [("rank2", "hierarchy"), ("inferred_hierarchy", "hierarchy")]
+    if pairs is None:
+        pairs = [
+            ("hierarchy", m)
+            for m in [
+                "samples",
+                "global",
+                "conserving",
+                "beagle-phase",
+                "true-phase",
+                "matched-samples",
+                "grand",
+                "rank8",
+            ]
+        ] + [("rank2", "hierarchy"), ("inferred_hierarchy", "hierarchy")]
     for masks in [(25, 100), (25,), (100,)]:
 
         def collect(m):
