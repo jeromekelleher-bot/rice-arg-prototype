@@ -1,5 +1,7 @@
 # Rice ARG prototype
 
+See [weighted copying on the rice ARGs](results/weights/README.md) for the tsls implementation checks and comparison with phased Beagle.
+
 See the [completed four-arm analysis](results/rice-arms/README.md) for validation, imputation, threading, map comparisons and performance.
 
 See [development tsinfer runs](INFERENCE.md) for donor-only ARG inference and performance measurements.

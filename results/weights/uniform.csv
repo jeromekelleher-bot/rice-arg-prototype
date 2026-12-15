@@ -1,0 +1,7 @@
+arm,panel,rmse
+chr2-left-t24,original,0.09277878084218912
+chr2-right-t40,original,0.08860947918925619
+chr2-right-t40,rematched,0.0886002696639939
+chr3-left-t34,original,0.08607778324978804
+chr3-left-t34,rematched,0.08607210647209107
+chr3-right-t30,original,0.08279710818951165

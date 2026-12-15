@@ -90,8 +90,8 @@ extern "C" void subset(int m, const int *lookup, const int *ids, const int64_t *
     for (int j = 0; j < m; j++) {
         for (auto i = offset[j]; i < offset[j + 1]; i++) {
             int id = lookup[ids[i]];
-            if (id >= 0)
-                out[count++] = id;
+            out[count] = id;
+            count += id >= 0;
         }
         ends[j + 1] = count;
     }

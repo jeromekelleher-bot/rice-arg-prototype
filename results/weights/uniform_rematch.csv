@@ -1,0 +1,3 @@
+arm,method,reference,difference,lower,upper,wins
+chr2-right-t40,rematched,baseline,-9.209525262288132e-06,-1.4801201004044709e-05,-4.554260731542974e-06,43
+chr3-left-t34,rematched,baseline,-5.6767776969723904e-06,-1.2259572155634905e-05,3.934943913328283e-06,42

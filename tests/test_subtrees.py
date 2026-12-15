@@ -182,3 +182,58 @@ def test_pooled_votes_and_disjoint_panels(libraries, monkeypatch):
         3, ids, offsets, np.zeros(len(g), bool), q, x, 0.08, regions, panel, hard=True
     )
     np.testing.assert_allclose(hard[3:], g[3:, 2], atol=1e-12)
+
+
+class TestCheckpointBridge:
+    @pytest.mark.parametrize("m", [255, 256, 257, 258, 512, 513, 514, 1027])
+    def test_replay(self, libraries, monkeypatch, m):
+        import weights_project as project
+
+        monkeypatch.setattr(project, "root", libraries / "work/subtrees")
+        rng = np.random.default_rng(m)
+        g = rng.integers(2, size=(m, 4))
+        ids = np.nonzero(g)[1].astype("i4")
+        offsets = np.r_[0, g.sum(1).cumsum()].astype("i8")
+        q = rng.integers(2, size=m, dtype="i1")
+        x = np.arange(m) * 0.05
+        region = (np.arange(m) // 85).astype("i4")
+        blocks = [rng.integers(4, size=2 + i) for i in range(region.max() + 1)]
+        p = project.bridge(4, ids, offsets, q, x, region, blocks, 0.08)
+        pi = np.array([np.bincount(b, minlength=4) / len(b) for b in blocks])[region]
+        e = np.where(q[:, None] == g, 0.92, 0.08)
+        stay = np.exp(-0.05)
+        f = np.empty_like(pi)
+        prior = pi[0]
+        for j in range(m):
+            row = (stay * prior + (1 - stay) * pi[j]) * e[j]
+            prior = f[j] = row / row.sum()
+        right = np.ones(4)
+        expected = np.empty(m)
+        for j in reversed(range(m)):
+            post = f[j] * right
+            expected[j] = post @ g[j] / post.sum()
+            right *= e[j]
+            right = stay * right + (1 - stay) * (pi[j] @ right)
+            right /= right.sum()
+        np.testing.assert_allclose(p, expected, atol=1e-12)
+
+
+def test_empty_schedule_intervals(monkeypatch):
+    from types import SimpleNamespace
+
+    import weights_run as runner
+
+    idx = SimpleNamespace(ts=SimpleNamespace(samples=lambda: np.arange(5) + 10))
+    monkeypatch.setattr(runner.tsls, "CopyingWeights", lambda *a: a, raising=False)
+    _, starts, offsets, ids, weights = runner.schedule(
+        idx,
+        np.arange(5)[:, None],
+        np.arange(5) * 2,
+        np.array([0, 10]),
+        "pool3",
+        np.array([0.0, 0.1]),
+    )
+    np.testing.assert_array_equal(starts, [0, 1])
+    np.testing.assert_array_equal(offsets, [0, 3, 6])
+    np.testing.assert_array_equal(ids, [10, 11, 12, 12, 13, 14])
+    np.testing.assert_allclose(weights, 1 / 3)

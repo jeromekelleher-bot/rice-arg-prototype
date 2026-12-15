@@ -1,0 +1,7 @@
+arm,method,haplotypes,max_abs_error
+chr2-left-t24,ibs-pool110-tree_nodes,2,2.3283064e-10
+chr2-right-t40,ibs-pool110-tree_nodes,2,5.9604645e-08
+chr2-right-t40,ibs-pool110-tree_nodes-rematch,2,5.9604645e-08
+chr3-left-t34,ibs-pool110-tree_nodes,2,5.9604645e-08
+chr3-left-t34,ibs-pool110-tree_nodes-rematch,2,5.9604645e-08
+chr3-right-t30,ibs-pool110-tree_nodes,2,1.8626451e-09
