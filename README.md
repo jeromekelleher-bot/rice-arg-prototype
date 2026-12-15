@@ -1,5 +1,7 @@
 # Rice ARG prototype
 
+See [the breakpoint experiments](diploid/BREAKPOINTS.md) for the effects of tsinfer on joint inference.
+
 See [which part of the ARG improves joint inference](diploid/FOLLOWUP.md) for matched sample controls and adaptive merging.
 
 See [joint ARG-LS results](diploid/JOINT.md) for frozen simulation comparisons and full-arm rice inference.

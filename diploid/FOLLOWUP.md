@@ -1,5 +1,7 @@
 # Which part of the ARG improves joint inference?
 
+See [the breakpoint experiments](BREAKPOINTS.md) for the effects of tsinfer on joint inference.
+
 **The subtree refreshes have the clearest support.** In the 250 kb
 experiments they improved dosage when the only eligible donors were
 samples. Adding ancestral donors to this model had an uncertain effect
