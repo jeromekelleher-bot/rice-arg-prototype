@@ -51,15 +51,30 @@ def integer(x):
 
 class Kernel:
     def __init__(
-        self, ts, coordinates, alleles=None, library="work/allnodes/kernel.so", lanes=4
+        self,
+        ts,
+        coordinates,
+        alleles=None,
+        library="work/allnodes/kernel.so",
+        lanes=4,
+        compact=False,
     ):
         self.lib = ct.CDLL(str(library))
         self.lib.smooth.argtypes = [ct.POINTER(Input)]
         self.lanes = lanes
-        self.n = ts.num_nodes
+        self.original_n = ts.num_nodes
         self.m = ts.num_sites
         self.order = np.argsort(ts.nodes_time, kind="stable")
-        rank = integer(np.argsort(self.order))
+        if compact:
+            # Drop only IDs absent throughout the interval. Keep the original
+            # identity for every active node, including re-entering donors.
+            used = np.zeros(ts.num_nodes, dtype=bool)
+            used[ts.edges_parent] = True
+            used[ts.edges_child] = True
+            self.order = self.order[used[self.order]]
+        self.n = len(self.order)
+        rank = np.full(ts.num_nodes, -1, dtype="i4")
+        rank[self.order] = np.arange(self.n)
         self.time = np.ascontiguousarray(ts.nodes_time[self.order], dtype="f8")
         self.is_sample = (ts.nodes_flags[self.order] & 1).astype("i1")
         pos = ts.sites_position
@@ -91,6 +106,7 @@ class Kernel:
             self.parent[loc] = ~p if remove else p
         self.moff = integer(np.searchsorted(ts.mutations_site, np.arange(self.m + 1)))
         self.mutation = rank[ts.mutations_node]
+        assert np.all(self.mutation >= 0)
         if alleles is None:
             self.ancestral = np.array(
                 [int(s.ancestral_state) for s in ts.sites()], dtype="i1"
@@ -167,7 +183,6 @@ class Kernel:
                     assert arr.flags.c_contiguous
                     setattr(a, key, arr.ctypes.data)
         if tiled:
-            assert model in ("global", "hierarchy", "raw_hierarchy")
             assert not samples and not statistics and not len(sites)
             err = self.lib.tiled(ct.byref(a))
         else:
@@ -176,10 +191,12 @@ class Kernel:
             raise MemoryError()
         if err or not np.isfinite(output).all():
             raise ValueError("impossible match or nonfinite result")
+        posterior = None
+        if len(sites):
+            posterior = np.zeros((len(h), self.original_n, len(sites)))
+            posterior[:, self.order, :] = extra["posterior"].T[: len(h)]
         return Result(
             output.T[: len(h)].copy(),
             extra["stats"].T[: len(h)].copy() if statistics else None,
-            extra["posterior"][:, np.argsort(self.order), :].T[: len(h)].copy()
-            if len(sites)
-            else None,
+            posterior,
         )

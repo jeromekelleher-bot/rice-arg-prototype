@@ -109,7 +109,7 @@ class TestSimulation:
 class TestCompression:
     @pytest.mark.parametrize(
         ("model", "policy"),
-        list(itertools.product(["global", "hierarchy", "raw_hierarchy"], ref.policies)),
+        list(itertools.product(ref.models, ref.policies)),
     )
     def test_tile(self, tiny, lib, model, policy):
         for tree in (tiny, tskit.Tree.generate_balanced(14, arity=3).tree_sequence):

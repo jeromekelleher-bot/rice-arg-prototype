@@ -1,5 +1,6 @@
 """Resumable every-tree screen on four phased queries per rice interval."""
 
+import argparse
 import itertools
 import json
 import time
@@ -17,11 +18,17 @@ def settings():
             yield model, g, local, mu
 
 
-def run():
+def run(workers=3):
     panels = {}
     for name in dev:
         a = load(name, 10000)
-        solver = Kernel(a.ts, lambda p, a=a: np.interp(p, a.bp, a.hazard), a.alleles)
+        solver = Kernel(
+            a.ts,
+            lambda p, a=a: np.interp(p, a.bp, a.hazard),
+            a.alleles,
+            library="work/allnodes/tiles.so",
+            compact=True,
+        )
         panels[name] = (a, solver)
         (cache / "local_screen" / name).mkdir(parents=True, exist_ok=True)
 
@@ -32,7 +39,16 @@ def run():
             return
         a, solver = panels[name]
         start = time.thread_time()
-        pred = solver.run(a.q[:4], model, "global", g, local, mu).prediction
+        pred = solver.run(
+            a.q[:4],
+            model,
+            "global",
+            g,
+            local,
+            mu,
+            tiled=True,
+            block=40,
+        ).prediction
         cpu = time.thread_time() - start
         mask = ~a.typed
         truth = a.truth[:2, mask]
@@ -54,9 +70,15 @@ def run():
         path.with_suffix(".tmp").replace(path)
         print(record, flush=True)
 
-    with ThreadPoolExecutor(4) as pool:
-        list(pool.map(score, ((name, s) for s in settings() for name in dev)))
+    with ThreadPoolExecutor(workers) as pool:
+        ordered = sorted(
+            settings(),
+            key=lambda m: m[0] not in ("global", "hierarchy", "raw_hierarchy"),
+        )
+        list(pool.map(score, ((name, s) for s in ordered for name in dev)))
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--workers", type=int, default=3)
+    run(parser.parse_args().workers)

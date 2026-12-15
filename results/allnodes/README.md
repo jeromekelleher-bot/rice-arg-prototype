@@ -169,3 +169,20 @@ global rate and mismatch probability. The normalised hierarchy with local
 rate 0.1 is almost indistinguishable from global at that setting. We retain
 both for larger calibration because these rankings can change with the
 reference interval and the accessions being imputed.
+
+## Compression for parent moves and diffusion
+
+A separate reduction groups leaf siblings only when their parent is
+unchanged and they carry no separating mutation throughout the tile.
+The group mean follows the multiplicity-weighted jump chain. Centred
+differences decay by a scalar because all incoming contributions are
+common, apart from the diagonal term for self exclusion or edge diffusion.
+Retain that scalar and the same posterior correction as above. Internal
+nodes, separating mutations and every topology change remain explicit.
+The implementation also compacts IDs absent throughout an interval, with
+an inverse mapping for posterior probes.
+
+The [eight additional checks](siblings.csv) cover the remaining models on
+the same two 2,000-site intervals. All discrepancies were below 1.2e-13.
+Timings here use compact IDs for both implementations. The 10K screen
+resumed from cached full-solver results as each reduction was validated.

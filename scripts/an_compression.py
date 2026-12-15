@@ -8,8 +8,8 @@ from an_data import dev, load, out
 from an_kernel import Kernel
 
 
-def benchmark():
-    with (out / "compression.csv").open("w") as file:
+def benchmark(siblings=False):
+    with (out / ("siblings.csv" if siblings else "compression.csv")).open("w") as file:
         w = csv.writer(file, lineterminator="\n")
         w.writerow(
             [
@@ -28,12 +28,22 @@ def benchmark():
                 lambda p, a=a: np.interp(p, a.bp, a.hazard),
                 a.alleles,
                 "work/allnodes/tiles.so",
+                compact=siblings,
             )
-            for model, policy in [
-                ("hierarchy", "global"),
-                ("raw_hierarchy", "lineage"),
-                ("global", "loss"),
-            ]:
+            for model, policy in (
+                [
+                    ("grand", "global"),
+                    ("diffusion", "lineage"),
+                    ("gnn", "loss"),
+                    ("parent", "global"),
+                ]
+                if siblings
+                else [
+                    ("hierarchy", "global"),
+                    ("raw_hierarchy", "lineage"),
+                    ("global", "loss"),
+                ]
+            ):
                 predictions = []
                 elapsed = []
                 for tiled in [True, False]:
@@ -50,3 +60,4 @@ def benchmark():
 
 if __name__ == "__main__":
     benchmark()
+    benchmark(True)

@@ -60,28 +60,33 @@ struct Tiles : Solver {
         for (int i = z.moff[s]; i < z.moff[s + 1]; i++)
           add(z.mutation[i]);
     }
-    std::sort(core.begin(), core.end());
-    int m = core.size();
-    width.assign(m, 1);
-    fixed.clear();
-    for (int i = 0; i < m; i++)
-      group[core[i]] = i;
-    for (auto it = active.rbegin(); it != active.rend(); it++) {
-      int u = *it;
-      if (group[u] < 0) {
-        group[u] = group[par[u]];
-        width[group[u]]++;
-        fixed.push_back(u);
-        count[u] = 1;
+    if (siblings())
+      leaf_groups();
+    else {
+      std::sort(core.begin(), core.end());
+      int m = core.size();
+      width.assign(m, 1);
+      fixed.clear();
+      for (int i = 0; i < m; i++)
+        group[core[i]] = i;
+      for (auto it = active.rbegin(); it != active.rend(); it++) {
+        int u = *it;
+        if (group[u] < 0) {
+          group[u] = group[par[u]];
+          width[group[u]]++;
+          fixed.push_back(u);
+          count[u] = 1;
+        }
+      }
+      fixed_trace = 0;
+      for (auto it = fixed.rbegin(); it != fixed.rend(); it++) {
+        int u = *it, p = par[u];
+        fixed_trace += count[u] - 1;
+        if (core[group[p]] != p)
+          count[p] += count[u];
       }
     }
-    fixed_trace = 0;
-    for (auto it = fixed.rbegin(); it != fixed.rend(); it++) {
-      int u = *it, p = par[u];
-      fixed_trace += count[u] - 1;
-      if (core[group[p]] != p)
-        count[p] += count[u];
-    }
+    int m = core.size();
     oldpar.resize(m);
     old.resize(m);
     size.resize(m);
@@ -89,7 +94,7 @@ struct Tiles : Solver {
     pool.resize(m);
     top.resize(m);
     clock.resize(m);
-    survival.assign(m, 1.);
+    survival.assign(m, siblings() ? 0. : 1.);
     inside = 0;
   }
   void unpack(Array &v, Array &x) {
@@ -110,6 +115,19 @@ struct Tiles : Solver {
   // their integrated hazard matters. External redraws contract all residuals
   // in the group by the same factor, even as the ancestor path changes.
   void finish(Array &v, const Array &x) {
+    if (siblings()) {
+      for (size_t i = 0; i < core.size(); i++) {
+        v[core[i]] = x[i];
+        if (width[i] > 1) {
+          double r = std::exp(survival[i]);
+          den[core[i]] = r;
+          v[core[i]] += residual[core[i]] * r;
+        }
+      }
+      for (int u : fixed)
+        v[u] = x[group[u]] + residual[u] * den[core[group[u]]];
+      return;
+    }
     double b = std::exp(-inside);
     for (int u : fixed)
       sub[u] = residual[u];
@@ -153,9 +171,141 @@ struct Tiles : Solver {
         size[top[i]] += size[i];
     return total;
   }
+  bool siblings() const {
+    return z.model == PARENT || z.model == GNN || z.model == GRAND ||
+           z.model == DIFFUSION;
+  }
+  // Aggregate unchanging leaf siblings that are never separated by a mutation
+  // on this tile. The subspace orthogonal to the mean just decays.
+  void leaf_groups() {
+    for (int u : active)
+      if (degree[u] && group[u] < 0) {
+        group[u] = 0;
+        core.push_back(u);
+      }
+    fixed.clear();
+    for (int u : active)
+      if (group[u] < 0) {
+        int p = par[u];
+        if (!mark[p]) {
+          mark[p] = u + 1;
+          core.push_back(u);
+        } else
+          fixed.push_back(u);
+      }
+    std::sort(core.begin(), core.end());
+    width.assign(core.size(), 1);
+    for (size_t i = 0; i < core.size(); i++)
+      group[core[i]] = i;
+    for (int u : fixed) {
+      group[u] = group[mark[par[u]] - 1];
+      width[group[u]]++;
+    }
+    for (int u : core)
+      mark[u] = 0;
+  }
+  void walk(Array &x, double d, bool right) {
+    int total = sizes(), m = int(core.size());
+    const bool diff = z.model == DIFFUSION;
+    double mean = 1, scale = 1;
+    if (diff) {
+      int edges = 0, maxd = 0;
+      for (int i = 0; i < m; i++) {
+        if (top[i] >= 0)
+          edges += width[i];
+        maxd = std::max(maxd, degree[core[i]] + (top[i] >= 0));
+      }
+      mean = 2. * edges / total;
+      scale = maxd / mean;
+    }
+    double lambda = z.g + z.l * scale;
+    if (lambda == 0)
+      return;
+    const double local = z.l / lambda;
+    for (int i = 0; i < m; i++) {
+      if (diff) {
+        den[i] = local / mean;
+        clock[i] =
+            1 - z.g / lambda - den[i] * (degree[core[i]] + (top[i] >= 0));
+      } else {
+        int a = top[i] < 0 ? i : top[i];
+        if (z.model == GRAND) {
+          int p = top[a];
+          while (p >= 0 && degree[core[p]] == 1)
+            p = top[p];
+          if (p >= 0)
+            a = p;
+        }
+        anchor[i] = a;
+        int exclude = z.model != PARENT;
+        den[i] = local / std::max(1, size[a] - exclude);
+        clock[i] = -exclude * den[i];
+      }
+      if (right && width[i] > 1)
+        survival[i] -= lambda * d * (1 - clock[i]);
+    }
+    int chunks = std::max(1, int(std::ceil(lambda * d / 8)));
+    double t = lambda * d / chunks;
+    for (int chunk = 0; chunk < chunks; chunk++) {
+      double w = std::exp(-t), norm = w;
+      V mass = {};
+      for (int i = 0; i < m; i++) {
+        sum[i] = x[i] * w;
+        mass += x[i] * double(width[i]);
+      }
+      for (int iter = 1;; iter++) {
+        V shift = mass * (z.g / (lambda * total));
+        if (diff) {
+          for (int i = 0; i < m; i++)
+            pool[i] = V{};
+          for (int i = 0; i < m; i++)
+            if (top[i] >= 0) {
+              pool[top[i]] += x[i] * double(width[i]);
+              pool[i] += x[top[i]];
+            }
+        } else if (right) {
+          for (int i = 0; i < m; i++)
+            pool[i] = V{};
+          for (int i = 0; i < m; i++)
+            pool[anchor[i]] += x[i] * (width[i] * den[i]);
+          for (int i = m - 1; i >= 0; i--)
+            if (top[i] >= 0)
+              pool[i] += pool[top[i]];
+        } else {
+          for (int i = 0; i < m; i++)
+            pool[i] = x[i] * double(width[i]);
+          for (int i = 0; i < m; i++)
+            if (top[i] >= 0)
+              pool[top[i]] += pool[i];
+        }
+        w *= t / iter;
+        norm += w;
+        bool last =
+            iter + 1 > t && w * t / (iter + 1 - t) < z.tolerance / chunks;
+        if (!right)
+          mass = V{};
+        for (int i = 0; i < m; i++)
+          if (size[i]) {
+            V move = diff    ? pool[i] * den[i]
+                     : right ? pool[i]
+                             : pool[anchor[i]] * den[i];
+            x[i] = shift + move + clock[i] * x[i];
+            sum[i] += w * x[i];
+            if (!right)
+              mass += x[i] * double(width[i]);
+          }
+        if (last)
+          break;
+      }
+      for (int i = 0; i < m; i++)
+        x[i] = sum[i] / norm;
+    }
+  }
   void interval(Array &x, double d, bool accumulate) {
     if (d == 0)
       return;
+    if (siblings())
+      return walk(x, d, accumulate);
     int total = sizes();
     V mass = {};
     double trace = fixed_trace;
