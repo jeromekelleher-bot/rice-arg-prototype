@@ -534,3 +534,10 @@ each family used mismatch 0.04. Grandparent moves at global rate 0.1 and
 local rate 10 achieved 0.076907 RMSE, versus 0.077183 for global, 0.077196
 for diffusion and 0.077409 for Beagle. The ranking changed with the
 accession set, and these settings were selected on the same calls.
+
+The [expanded grid](local-neighbours.csv) moves parent and GNN to the
+front at local rate 30, global rate 0.1 and mismatch 0.04. Their RMSEs
+of 0.076491 and 0.076546 are 0.90% and 0.83% below the global control.
+Both still prefer the upper edge of the expanded local rate grid.
+Only raw hierarchy preferred losing probability at departures. The
+100K experiments use the first row for each family in this table.
