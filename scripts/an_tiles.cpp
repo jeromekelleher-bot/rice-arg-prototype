@@ -1,0 +1,401 @@
+// Build separately. An interval ends at the next emission or the tile limit.
+// The active set spans all nodes throughout, including ancestral donors.
+#include "an_kernel.cpp"
+
+struct Tiles : Solver {
+  Ids group, width, core, fixed, oldpar, old, size, labels, top;
+  Array residual, forward, backward, correction, pool, hist;
+  Vec survival, clock;
+  double fixed_trace = 0, inside = 0;
+  explicit Tiles(Input input) : Solver(input), group(n, -1), residual(n) {}
+
+  // Update just changed edges. Materialise the active list only at tile ends.
+  void edges(int k, bool right) {
+    int a = z.offset[k], b = z.offset[k + 1];
+    for (int h = a; h < b; h++) {
+      int i = right ? h : a + b - 1 - h;
+      int u = z.child[i], p = z.parent[i];
+      bool add = (p >= 0) == right;
+      if (p < 0)
+        p = ~p;
+      par[u] = add ? p : -1;
+      degree[p] += add ? 1 : -1;
+      for (int v : {p, u}) {
+        auto bit = uint64_t(1) << (v % 64);
+        if (live(v))
+          bits[v / 64] |= bit;
+        else
+          bits[v / 64] &= ~bit;
+      }
+    }
+  }
+  void move(int target) {
+    while (j < target)
+      edges(++j, true);
+    while (j > target)
+      edges(j--, false);
+    list();
+  }
+  // Skeleton = endpoints of edge changes, mutations and their ancestors.
+  // Non-skeleton donors have the same nearest skeleton ancestor throughout.
+  void partition(int lo, int hi) {
+    core.clear();
+    auto add = [&](int u) {
+      while (u >= 0 && group[u] < 0) {
+        group[u] = 0;
+        core.push_back(u);
+        u = par[u];
+      }
+    };
+    for (int u : active)
+      if (par[u] < 0)
+        add(u);
+    for (int i = z.offset[lo + 1]; i < z.offset[hi + 1]; i++) {
+      add(z.child[i]);
+      add(z.parent[i] < 0 ? ~z.parent[i] : z.parent[i]);
+    }
+    for (int k = lo + 1; k <= hi; k++) {
+      int s = z.site[k];
+      if (s >= 0)
+        for (int i = z.moff[s]; i < z.moff[s + 1]; i++)
+          add(z.mutation[i]);
+    }
+    std::sort(core.begin(), core.end());
+    int m = core.size();
+    width.assign(m, 1);
+    fixed.clear();
+    for (int i = 0; i < m; i++)
+      group[core[i]] = i;
+    for (auto it = active.rbegin(); it != active.rend(); it++) {
+      int u = *it;
+      if (group[u] < 0) {
+        group[u] = group[par[u]];
+        width[group[u]]++;
+        fixed.push_back(u);
+        count[u] = 1;
+      }
+    }
+    fixed_trace = 0;
+    for (auto it = fixed.rbegin(); it != fixed.rend(); it++) {
+      int u = *it, p = par[u];
+      fixed_trace += count[u] - 1;
+      if (core[group[p]] != p)
+        count[p] += count[u];
+    }
+    oldpar.resize(m);
+    old.resize(m);
+    size.resize(m);
+    labels.resize(m);
+    pool.resize(m);
+    top.resize(m);
+    clock.resize(m);
+    survival.assign(m, 1.);
+    inside = 0;
+  }
+  void unpack(Array &v, Array &x) {
+    x.resize(core.size());
+    for (size_t i = 0; i < core.size(); i++)
+      x[i] = live(core[i]) ? v[core[i]] : V{};
+    for (int u : fixed)
+      x[group[u]] += v[u];
+    for (size_t i = 0; i < core.size(); i++)
+      x[i] /= double(width[i]);
+    for (int u : fixed)
+      residual[u] = v[u] - x[group[u]];
+    for (size_t i = 0; i < core.size(); i++)
+      if (width[i] > 1)
+        residual[core[i]] = v[core[i]] - x[i];
+  }
+  // Internal clocks on the fixed forest commute with one another. Only
+  // their integrated hazard matters. External redraws contract all residuals
+  // in the group by the same factor, even as the ancestor path changes.
+  void finish(Array &v, const Array &x) {
+    double b = std::exp(-inside);
+    for (int u : fixed)
+      sub[u] = residual[u];
+    for (auto it = fixed.rbegin(); it != fixed.rend(); it++) {
+      int u = *it, p = par[u];
+      if (core[group[p]] != p)
+        sub[p] += sub[u];
+    }
+    for (size_t i = 0; i < core.size(); i++) {
+      int u = core[i];
+      v[u] = x[i];
+      if (width[i] > 1) {
+        sub[u] = V{};
+        den[u] = survival[i];
+        v[u] += residual[u] * survival[i];
+      }
+    }
+    for (int u : fixed) {
+      int p = par[u];
+      double a = den[p];
+      V shift = sub[p];
+      if (degree[u]) {
+        shift += sub[u] * (a * (1 - b) / count[u]);
+        a *= b;
+      }
+      sub[u] = shift;
+      den[u] = a;
+      v[u] = x[group[u]] + shift + a * residual[u];
+    }
+  }
+  int sizes() {
+    int total = 0;
+    for (size_t i = 0; i < core.size(); i++) {
+      int u = core[i];
+      top[i] = par[u] < 0 ? -1 : group[par[u]];
+      size[i] = live(u) ? width[i] : 0;
+      total += size[i];
+    }
+    for (size_t i = 0; i < core.size(); i++)
+      if (top[i] >= 0)
+        size[top[i]] += size[i];
+    return total;
+  }
+  void interval(Array &x, double d, bool accumulate) {
+    if (d == 0)
+      return;
+    int total = sizes();
+    V mass = {};
+    double trace = fixed_trace;
+    for (size_t i = 0; i < core.size(); i++) {
+      pool[i] = x[i] * double(width[i]);
+      mass += pool[i];
+      if (size[i])
+        trace += size[i] - 1;
+    }
+    for (size_t i = 0; i < core.size(); i++)
+      if (top[i] >= 0)
+        pool[top[i]] += pool[i];
+    double h = z.model == GLOBAL ? 0
+                                 : z.l * d *
+                                       (z.model == RAW ? 1.
+                                        : trace        ? total / trace
+                                                       : 0.);
+    if (accumulate)
+      inside += h;
+    double a = std::exp(-z.g * d), b = std::exp(-h);
+    V shift = mass * ((1 - a) / total);
+    for (int i = int(core.size()) - 1; i >= 0; i--) {
+      if (!size[i])
+        continue;
+      int p = top[i];
+      V change = p < 0 ? shift : pool[p];
+      double stay = p < 0 ? a : clock[p];
+      if (size[i] > 1) {
+        change += pool[i] * (stay * (1 - b) / size[i]);
+        stay *= b;
+      }
+      pool[i] = change;
+      clock[i] = stay;
+      if (accumulate)
+        survival[i] *= stay;
+      x[i] = x[i] * stay + change;
+    }
+  }
+  // At a boundary a group that disappears is always a singleton.
+  void boundary(int k, Array &x, bool right) {
+    if (z.offset[k] == z.offset[k + 1])
+      return;
+    if (right) {
+      for (size_t i = 0; i < core.size(); i++) {
+        int u = core[i];
+        old[i] = live(u);
+        oldpar[i] = par[u] < 0 ? -1 : group[par[u]];
+      }
+      edges(k, true);
+    }
+    int total = sizes();
+    if (right) {
+      V shift = {};
+      if (z.policy == LINEAGE)
+        std::fill(pool.begin(), pool.end(), V{});
+      for (size_t i = 0; i < core.size(); i++)
+        if (old[i] && !size[i]) {
+          int p = oldpar[i];
+          if (z.policy == LINEAGE)
+            while (p >= 0 && !size[p])
+              p = oldpar[p];
+          if (z.policy == RESET || (z.policy == LINEAGE && p < 0))
+            shift += x[i];
+          else if (z.policy == LINEAGE)
+            pool[p] += x[i] / double(size[p]);
+          x[i] = V{};
+        }
+      shift /= double(total);
+      if (z.policy != LOSS)
+        for (int i = int(core.size()) - 1; i >= 0; i--)
+          if (size[i]) {
+            if (z.policy == LINEAGE) {
+              pool[i] += top[i] < 0 ? shift : pool[top[i]];
+              x[i] += pool[i];
+            } else
+              x[i] += shift;
+          }
+    } else {
+      V mean = {};
+      for (size_t i = 0; i < core.size(); i++) {
+        pool[i] = x[i] * double(width[i]);
+        mean += pool[i];
+      }
+      mean /= double(total);
+      if (z.policy == LINEAGE)
+        for (size_t i = 0; i < core.size(); i++)
+          if (top[i] >= 0)
+            pool[top[i]] += pool[i];
+      edges(k, false);
+      for (size_t i = 0; i < core.size(); i++) {
+        int u = core[i];
+        if (!live(u))
+          x[i] = V{};
+        else if (!size[i] && z.policy != LOSS) {
+          int p = par[u];
+          if (z.policy == LINEAGE)
+            while (p >= 0 && !size[group[p]])
+              p = par[p];
+          x[i] = z.policy == LINEAGE && p >= 0
+                     ? pool[group[p]] / double(size[group[p]])
+                     : mean;
+        }
+      }
+    }
+  }
+  void tile(int lo, int hi, Array &f, Array *b) {
+    partition(lo, hi);
+    size_t m = core.size();
+    unpack(f, forward);
+    if (b)
+      hist.resize(m * (hi - lo));
+    for (int k = lo + 1; k <= hi; k++) {
+      interval(forward, z.x[k] - z.x[k - 1], true);
+      boundary(k, forward, true);
+      if (b)
+        std::copy(forward.begin(), forward.end(),
+                  hist.begin() + m * (k - lo - 1));
+    }
+    j = hi;
+    list();
+    finish(f, forward);
+    int last = z.site[hi];
+    if (!b) {
+      if (observed(last)) {
+        decode(last);
+        emission(f, last);
+        rescale(f);
+      }
+    } else {
+      if (observed(last)) {
+        decode(last);
+        emission(*b, last);
+      }
+      unpack(*b, backward);
+      // The centred forward/backward inner product is invariant between
+      // emissions, by adjointness. A mutation observes the entire group.
+      correction.assign(m, V{});
+      for (int u : fixed) {
+        int i = group[u];
+        correction[i] += (f[u] - forward[i]) * residual[u];
+      }
+      for (size_t i = 0; i < m; i++)
+        if (width[i] > 1)
+          correction[i] += (f[core[i]] - forward[i]) * residual[core[i]];
+      for (int k = hi; k > lo; k--) {
+        int s = z.site[k];
+        if (s >= 0) {
+          std::fill(labels.begin(), labels.end(), -1);
+          for (int l = z.moff[s]; l < z.moff[s + 1]; l++)
+            labels[group[z.mutation[l]]] = z.state[l];
+          V all = {}, alt = {};
+          for (int i = int(m) - 1; i >= 0; i--) {
+            int p = par[core[i]];
+            if (labels[i] < 0)
+              labels[i] = p < 0 ? z.ancestral[s] : labels[group[p]];
+            V w = hist[m * (k - lo - 1) + i] * backward[i] * double(width[i]) +
+                  correction[i];
+            all += w;
+            if (labels[i])
+              alt += w;
+          }
+          for (int l = 0; l < LANES; l++)
+            z.output[s * LANES + l] = alt[l] / all[l];
+        }
+        boundary(k, backward, false);
+        interval(backward, z.x[k] - z.x[k - 1], false);
+      }
+      j = lo;
+      list();
+      finish(*b, backward);
+      if (observed(last))
+        rescale(*b);
+    }
+    for (int u : fixed)
+      group[u] = -1;
+    for (int u : core)
+      group[u] = -1;
+  }
+  void solve() {
+    Ids cuts{0};
+    for (int k = 1; k < z.events; k++)
+      if (k - cuts.back() == z.block || observed(z.site[k]) ||
+          k == z.events - 1)
+        cuts.push_back(k);
+    int nt = int(cuts.size()) - 1,
+        span = std::max(1, int(std::ceil(std::sqrt(nt))));
+    std::vector<Array> check((nt + span - 1) / span), replay(span);
+    Array f(n), b(n);
+    move(0);
+    for (int u : active)
+      f[u] = V{} + 1. / active.size();
+    if (observed(z.site[0])) {
+      decode(z.site[0]);
+      emission(f, z.site[0]);
+      rescale(f);
+    }
+    for (int t = 0; t < nt; t++) {
+      if (t % span == 0)
+        save(f, check[t / span]);
+      if (t + 1 < nt)
+        tile(cuts[t], cuts[t + 1], f, nullptr);
+    }
+    for (int block = int(check.size()) - 1; block >= 0; block--) {
+      int lo = block * span, hi = std::min(nt, lo + span);
+      move(cuts[lo]);
+      auto read = [&](const Array &a) {
+        for (size_t i = 0; i < active.size(); i++)
+          f[active[i]] = a[i];
+      };
+      read(check[block]);
+      for (int t = lo; t < hi; t++) {
+        save(f, replay[t - lo]);
+        if (t + 1 < hi)
+          tile(cuts[t], cuts[t + 1], f, nullptr);
+      }
+      for (int t = hi - 1; t >= lo; t--) {
+        if (t == nt - 1)
+          std::fill(b.begin(), b.end(), V{} + 1.);
+        move(cuts[t]);
+        read(replay[t - lo]);
+        tile(cuts[t], cuts[t + 1], f, &b);
+      }
+    }
+    if (!nt)
+      for (int u : active)
+        b[u] = V{} + 1.;
+    save(f, hist);
+    // The final replay has overwritten f with the end of tile 0.
+    if (nt)
+      hist = check.front();
+    record(z.site[0], hist, b);
+  }
+};
+extern "C" int tiled(const Input *input) {
+  try {
+    Tiles(*input).solve();
+    return 0;
+  } catch (const std::bad_alloc &) {
+    return 1;
+  } catch (const std::runtime_error &) {
+    return 2;
+  }
+}

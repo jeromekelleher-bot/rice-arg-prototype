@@ -26,7 +26,7 @@ def lib(tmp_path_factory):
             "-O3",
             "-shared",
             "-fPIC",
-            "scripts/an_kernel.cpp",
+            "scripts/an_tiles.cpp",
             "-o",
             str(path),
         ],
@@ -104,3 +104,28 @@ class TestSimulation:
             [point, hap, time], [np.sqrt(13 / 4), np.sqrt(13 / 4), 15]
         )
         np.testing.assert_allclose(draws, [1, 2, point])
+
+
+class TestCompression:
+    @pytest.mark.parametrize(
+        ("model", "policy"),
+        list(itertools.product(["global", "hierarchy", "raw_hierarchy"], ref.policies)),
+    )
+    def test_tile(self, tiny, lib, model, policy):
+        for tree in (tiny, tskit.Tree.generate_balanced(14, arity=3).tree_sequence):
+            if tree.num_sites == 0:
+                tables = tree.dump_tables()
+                for pos, u in zip(
+                    np.linspace(0.1, 0.9, 15), [2, 3, 7, 0, 1] * 3, strict=True
+                ):
+                    site = tables.sites.add_row(pos, "0")
+                    tables.mutations.add_row(site, u, "1")
+                tree = tables.tree_sequence()
+            solver = an_kernel.Kernel(tree, x, library=lib)
+            h = np.full((2, tree.num_sites), -1)
+            h[:, ::4] = np.array([[1], [0]])
+            args = (h, model, policy, 0.3, 1.3, 0.01)
+            expected = solver.run(*args).prediction
+            for block in (1, 3, 10):
+                out = solver.run(*args, block=block, tiled=True)
+                np.testing.assert_allclose(out.prediction, expected, rtol=0, atol=1e-10)

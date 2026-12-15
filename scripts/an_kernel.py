@@ -129,6 +129,7 @@ class Kernel:
         statistics=False,
         sites=(),
         tolerance=1e-14,
+        tiled=False,
     ):
         h = np.asarray(h)
         assert h.ndim == 2 and h.shape[1] == self.m and 0 < len(h) <= self.lanes
@@ -165,7 +166,12 @@ class Kernel:
                 if arr is not None:
                     assert arr.flags.c_contiguous
                     setattr(a, key, arr.ctypes.data)
-        err = self.lib.smooth(ct.byref(a))
+        if tiled:
+            assert model in ("global", "hierarchy", "raw_hierarchy")
+            assert not samples and not statistics and not len(sites)
+            err = self.lib.tiled(ct.byref(a))
+        else:
+            err = self.lib.smooth(ct.byref(a))
         if err == 1:
             raise MemoryError()
         if err or not np.isfinite(output).all():

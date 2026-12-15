@@ -123,3 +123,33 @@ sample-only copying on true trees at these fixed rates. That supports
 continuing to investigate ancestral copying. Separate rate calibration,
 boundary controls and rice results for the local models are needed
 before drawing a conclusion about the rice benchmark.
+
+## Exact compression for hierarchical clocks
+
+Within each tile we keep all endpoints of changing edges, all mutations and
+their ancestors. Every other node stays in a fixed subtree. Group each such
+node with its nearest retained ancestor. A group has a common allele at each
+site, and any node entering or leaving the active set forms a singleton.
+Propagate weighted group means at every site and breakpoint. Stop the tile
+at an observation or after 40 events.
+
+For an individual donor, the difference from its group mean evolves in two
+ways. Redraws above the fixed branches contract it by their survival factor.
+Clocks inside the fixed branches commute and can be applied once using the
+integrated local hazard. These operations preserve the zero sum of deviations
+within the group. In the smoother, the group contribution is its size times
+the product of the two means **plus** the inner product of centred forward
+and backward values. The latter is constant inside an emission-free tile by
+adjointness. Compute it once at the right boundary after incorporating the
+terminal emission in the backward vector. Dropping this term would lose the
+association between queries on opposite sides of the tile.
+
+The [four-haplotype checks](compression.csv) compare every predicted allele
+probability on 2,000 sites in each interval. Maximum absolute differences
+were below 6e-13. Normalised hierarchy used 5.6 and 7.0 times less CPU time
+in these single runs. Timing excludes setup and varies with machine load.
+The reduction relies on the commuting projections and does not apply
+directly to asymmetric parent moves or diffusion.
+
+Build with `g++ -std=c++17 -O3 -march=native -shared -fPIC scripts/an_tiles.cpp -o work/allnodes/tiles.so`
+and run `scripts/an_compression.py` in the benchmark environment.
