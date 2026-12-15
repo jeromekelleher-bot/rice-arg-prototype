@@ -582,3 +582,13 @@ upstream conserving. Secondary families compare the seven continuous
 fits with conserving and the six local fits with continuous global. Each
 family addresses its own reference. The per-interval results are descriptive.
 Inference is conditional on these windows and their available flanking data.
+
+### Interim pilot comparison
+
+The first two completed local settings on the pilot cover all 40 held-out
+accessions and 3,846,240 hidden dosages. Parent scored 0.069815 and GNN
+0.069975, compared with 0.071718 for conserving and 0.068983 for Beagle.
+They each beat conserving on 24 of 40 accessions. The pointwise ratios
+to Beagle were 1.0121 (0.9907–1.0361) and 1.0144 (0.9928–1.0393).
+Both span the 1% margin. These interim comparisons use one interval
+and leave the settings for the second interval fixed.
