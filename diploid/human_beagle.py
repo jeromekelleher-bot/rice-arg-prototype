@@ -68,7 +68,7 @@ def run(folder, jar):
             )
 
 
-def predict(folder, jar, pos, panel, typed, calls):
+def predict(folder, jar, pos, panel, typed, calls, *, options=()):
     write(folder / "ref.vcf", pos, panel, True)
     obs = calls.T
     target = np.stack((obs == 2, obs >= 1), axis=2).reshape(len(obs), -1)
@@ -83,6 +83,7 @@ def predict(folder, jar, pos, panel, typed, calls):
         "out=joint",
         "nthreads=2",
         "seed=73",
+        *options,
     ]
     subprocess.run(cmd, cwd=folder, check=True, stdout=subprocess.DEVNULL)
     phase = np.zeros((len(calls), len(pos)), dtype="i1")
