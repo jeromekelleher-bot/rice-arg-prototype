@@ -407,3 +407,18 @@ After the two sensitivity runs, `an_sensitivity.py` selects Beagle settings
 by training error across the three grids and reports paired contrasts
 against that expanded benchmark. Interpret the expanded grid as a
 sensitivity check because its scope was informed by evaluation results.
+
+The [first full rice calibration](early-train.csv) covers 1,949,140
+hidden calls across ten diploids. Continuous global copying gives
+0.08014030 RMSE versus 0.08014027 for upstream conserving at matched
+rates. Changing transition timing alone makes little difference here.
+Both hierarchical variants in this pass score about 0.08039 versus
+0.07856 for Beagle. No validation queries entered this comparison.
+
+The [complete short-window controls](mechanism.csv) show stationary
+total variation around 0.14–0.18 for the directional operators across
+all three designs. The grandparent RMSE ratio against matched uniform
+ranges from 0.99966 to 0.99998 in these short windows. This contrast
+uses little flanking information and is distinct from full simulation
+imputation. Removing Beagle marker clustering alone gives little change
+in [training error](unclustered-training.csv) at either density.
