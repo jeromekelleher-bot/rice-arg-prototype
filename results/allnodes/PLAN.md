@@ -197,3 +197,12 @@ original transfer protocol for possible later use. Report pointwise
 and family-wise intervals for validation and identify the two local
 settings that would carry forward. Selection on validation makes a
 future independent transfer test important for a deployment decision.
+
+## 11. Final scope
+
+Stop further rice validation to release the VM for phasing. Report the
+fully paired results available at that point. Upstream conserving covers
+both intervals and the parent and GNN models cover the pilot. Exclude
+incomplete batches. No transfer finalists were selected. Retain the
+simulation comparison as the main decision and the paired inference
+penalty as a benchmark for work on better reference genealogies.

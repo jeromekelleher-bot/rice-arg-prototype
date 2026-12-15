@@ -8,6 +8,24 @@ raises RMSE by 0.83% (paired 95% interval 0.50–1.17%). That penalty is
 large enough to erase the gain. The 1% rice margin remains a separate
 test of practical performance.
 
+## Recommendation for tsls and tsinfer
+
+Keep upstream `conserving` as the all-node reference for phasing work.
+Use its true-to-inferred RMSE change as a diagnostic of reference quality.
+For each inference change, hold donor genotypes, query masks, the map and
+copying parameters fixed. Compare paired changes on the same simulations.
+Check phased accuracy directly in a separate experiment. Dosage accuracy
+alone cannot tell us whether phase switches improved.
+
+This study ends with the independent simulation confirmation and the
+completed rice comparisons. The [native validation](validation.csv)
+covers both 100K intervals. The [paired pilot losses](pilot-losses.csv)
+also cover parent and GNN on all 40 held-out accessions. The remaining
+local validation, transfer and rematching were stopped or deferred.
+There is no final ranking of local models on rice. The inference gap
+is useful even though these tests cannot assign it to a particular
+feature of the inferred ARG. No production tsls changes are proposed.
+
 ## Fresh confirmation
 
 We froze the settings in [f98075e](https://github.com/jeromekelleher-bot/rice-arg-prototype/commit/f98075e) before generating
@@ -396,8 +414,8 @@ three completed grids or `an_develop.py` for all families after screening.
 Refine the leading setting of each family on ten diploids, including
 joint rate and mismatch reductions, the upstream rate and mismatch anchor,
 and loss and lineage departure alternatives. Retain one per family on
-the full development intervals. The separate 40-accession validation
-chooses the two local models for chromosome transfer. Validation intervals
+the full development intervals. The planned 40-accession validation
+would choose two local models for chromosome transfer. Validation intervals
 at this stage are exploratory and pointwise.
 
 The [first full rice calibration](early-train.csv) covers 1,949,140
@@ -533,7 +551,7 @@ genealogies for each of three demographic designs. The fixed-rate comparison use
 
 ### Deferred transfer protocol
 
-The agreed stopping point is the 40-accession validation. No transfer
+Validation stopped after the first two local pilot comparisons. No transfer
 or rematch scores entered this report. The following commands document
 how to resume if that separate comparison is needed.
 
@@ -571,7 +589,7 @@ memory change. All stored float32 dosages and double-precision sums of
 squared errors matched exactly. Run `an_replay.py` with the original
 development cache to reproduce the cross-version comparison.
 
-## Held-out comparison protocol
+## Deferred full held-out comparison protocol
 
 After `an_develop.py` and `an_validate.py`, run `an_holdout.py`. Sum the
 squared errors by accession over the two intervals and keep each accession
@@ -583,12 +601,14 @@ fits with conserving and the six local fits with continuous global. Each
 family addresses its own reference. The per-interval results are descriptive.
 Inference is conditional on these windows and their available flanking data.
 
-### Interim pilot comparison
+## Completed pilot comparison
+
+Run `an_holdout.py --pilot-only` for the published per-accession errors.
 
 The first two completed local settings on the pilot cover all 40 held-out
 accessions and 3,846,240 hidden dosages. Parent scored 0.069815 and GNN
 0.069975, compared with 0.071718 for conserving and 0.068983 for Beagle.
 They each beat conserving on 24 of 40 accessions. The pointwise ratios
 to Beagle were 1.0121 (0.9907–1.0361) and 1.0144 (0.9928–1.0393).
-Both span the 1% margin. These interim comparisons use one interval
-and leave the settings for the second interval fixed.
+Both span the 1% margin. These pilot comparisons use one interval
+only. The second local-model interval was deferred.

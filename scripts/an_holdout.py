@@ -52,6 +52,17 @@ def contrasts(values, n, draws):
             ]
 
 
+def pilot_report():
+    """Publish only completed, fully paired settings at the stopping point."""
+    settings = [Setting(m, 0.1, 30, 0.04) for m in ("parent", "gnn")]
+    n, data = losses("pilot", settings)
+    with (out / "pilot-losses.csv").open("w") as file:
+        w = csv.writer(file, lineterminator="\n")
+        w.writerow(["accession_index", "calls", *data])
+        for i in range(40):
+            w.writerow([i + 10, n // 40, *[v[i] for v in data.values()]])
+
+
 def report():
     with (out / "local-train.csv").open() as file:
         settings = [
@@ -104,4 +115,11 @@ def report():
 
 
 if __name__ == "__main__":
-    report()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--pilot-only", action="store_true")
+    if parser.parse_args().pilot_only:
+        pilot_report()
+    else:
+        report()
