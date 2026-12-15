@@ -76,6 +76,15 @@ def report(design, groups):
                     ("true", typed, model, s),
                 )
             for source in ("true", "inferred"):
+                if model != "global":
+                    for s in (0, 1):
+                        compare(
+                            "local_over_global_"
+                            + source
+                            + ("_samples" if s else "_all"),
+                            (source, typed, model, s),
+                            (source, typed, "global", s),
+                        )
                 compare(
                     "all_over_samples_" + source,
                     (source, typed, model, 0),

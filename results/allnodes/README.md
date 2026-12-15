@@ -92,3 +92,18 @@ model using 10,000 paired accession resamples with both intervals kept
 together. The intervals are conditional on these two development regions.
 Independent chromosome transfer and comparison to genealogical models
 are still pending.
+
+### Split populations
+
+In [30 paired split-population replicates](fixed-split.csv) at 100 markers,
+global all-node copying again lost accuracy when the trees were inferred
+(ratio 1.0164, 95% interval 1.0055–1.0280). Its advantage over sample-only
+copying narrowed from 2.58% on true trees to 0.98% on inferred trees.
+The comparison with 25 markers was less decisive (inferred over true
+1.0037, 0.9983–1.0095).
+
+We added paired local versus global contrasts to both reports. On inferred
+trees with 100 markers the grandparent neighbourhood reduced all-node RMSE
+by 0.85% under panmixia and 1.06% under a split. These are exploratory
+comparisons across several operators. The nominal coefficients do not
+control for differences in effective switch rates.
