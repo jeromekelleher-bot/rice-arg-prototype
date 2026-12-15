@@ -1,5 +1,7 @@
 # Joint imputation and phasing with diploid copying
 
+See [adaptive diploid inference on changing ARGs](ADAPTIVE.md) for the general model and all-node results.
+
 See the [tree compression results](TREE.md) for the follow-up on block partitions and affine updates.
 
 A diploid forward-backward calculation is feasible across a whole rice
