@@ -434,7 +434,8 @@ struct Solver {
       rescale(f);
     }
   }
-  void record(int s, const Array &f, Array &b) {
+  void record(int s, const Array &f, Array &b, const int *expires = nullptr,
+              int next = 0) {
     decode(s);
     V total = {}, alt = {};
     for (size_t i = 0; i < donor.size(); i++) {
@@ -474,6 +475,12 @@ struct Solver {
         st[4] += w * w;
         st[5] += w * double(z.is_sample[u] * allele[u]);
         st[6] += w * double(!z.is_sample[u] * allele[u]);
+        if (expires) {
+          if (expires[u] <= next)
+            st[7] += w;
+          if (!z.is_sample[u] && expires[u] > next)
+            st[8] += w;
+        }
       }
       for (int r = 0; r < 9; r++)
         for (int k = 0; k < LANES; k++)

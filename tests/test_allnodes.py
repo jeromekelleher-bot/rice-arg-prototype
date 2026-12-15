@@ -129,3 +129,67 @@ class TestCompression:
             for block in (1, 3, 10):
                 out = solver.run(*args, block=block, tiled=True)
                 np.testing.assert_allclose(out.prediction, expected, rtol=0, atol=1e-10)
+
+
+@pytest.fixture(scope="module")
+def flow_lib(tmp_path_factory):
+    path = tmp_path_factory.mktemp("flow") / "flow.so"
+    subprocess.run(
+        [
+            "g++",
+            "-std=c++17",
+            "-O3",
+            "-shared",
+            "-fPIC",
+            "scripts/an_flow.cpp",
+            "-o",
+            str(path),
+        ],
+        check=True,
+    )
+    return path
+
+
+class TestSiteTransitions:
+    @pytest.mark.parametrize("policy", ["global", "loss"])
+    def test_returning_donor(self, tiny, flow_lib, policy):
+        # Node 1 disappears at 3 and returns at 4 between sites 2 and 5.
+        tables = tiny.dump_tables()
+        tables.nodes.add_row(time=7)
+        ts = tables.tree_sequence()
+        solver = an_kernel.Kernel(ts, x, library=flow_lib, compact=True)
+        result = solver.run(
+            np.full((1, 5), -1),
+            "global",
+            policy,
+            0.8,
+            0,
+            0.03,
+            statistics=True,
+            discrete=True,
+            sites=range(5),
+            block=2,
+        )
+        assert np.all(result.posterior[:, -1] == 0)
+        np.testing.assert_allclose(result.posterior.sum(axis=1), 1)
+        np.testing.assert_allclose(
+            result.stats[:, 0] + result.stats[:, 7] + result.stats[:, 8], 1
+        )
+        a, b = [ts.at(k) for k in (2, 5)]
+        left, right = [ref.domain(tree) for tree in (a, b)]
+        survived = set(left) & set(right) & set(ref.domain(ts.at(3)))
+        assert 1 in left and 1 in right and 1 not in survived
+        r = 1 - np.exp(-0.8 * (x(5) - x(2)))
+        prior = 1 - len(survived) / len(left)
+        redraw = prior * (1 if policy == "global" else r)
+        total = 1 - prior + redraw
+        expected = (redraw + (1 - prior) * r) / total
+        same = sum(
+            (r if u in survived or policy == "loss" else 1) for u in left if u in right
+        ) / (len(left) * len(right) * total)
+        np.testing.assert_allclose(result.flow[0, 0, 2], prior)
+        np.testing.assert_allclose(result.flow[0, 4, 2], prior * (1 - r))
+        if policy == "global":
+            np.testing.assert_allclose(
+                result.flow[0, 1:4, 2], [redraw / total, expected, expected - same]
+            )

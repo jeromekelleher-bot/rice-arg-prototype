@@ -43,6 +43,7 @@ class Result:
     prediction: np.ndarray
     stats: np.ndarray | None
     posterior: np.ndarray | None
+    flow: np.ndarray | None = None
 
 
 def integer(x):
@@ -146,6 +147,7 @@ class Kernel:
         sites=(),
         tolerance=1e-14,
         tiled=False,
+        discrete=False,
     ):
         h = np.asarray(h)
         assert h.ndim == 2 and h.shape[1] == self.m and 0 < len(h) <= self.lanes
@@ -182,7 +184,14 @@ class Kernel:
                 if arr is not None:
                     assert arr.flags.c_contiguous
                     setattr(a, key, arr.ctypes.data)
-        if tiled:
+        flow = None
+        if discrete:
+            assert (
+                model == "global" and policy != "lineage" and not samples and not tiled
+            )
+            flow = np.zeros((self.m, 5, self.lanes))
+            err = self.lib.discrete(ct.byref(a), ct.c_void_p(flow.ctypes.data))
+        elif tiled:
             assert not samples and not statistics and not len(sites)
             err = self.lib.tiled(ct.byref(a))
         else:
@@ -199,4 +208,5 @@ class Kernel:
             output.T[: len(h)].copy(),
             extra["stats"].T[: len(h)].copy() if statistics else None,
             posterior,
+            flow.T[: len(h)].copy() if flow is not None else None,
         )
