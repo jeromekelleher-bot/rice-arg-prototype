@@ -64,3 +64,18 @@ indices per replicate, we also compute posterior mean time to the common
 ancestor with the query in the full simulation, in generations. An internal
 donor contributes the average over its descendant reference haplotypes.
 This diagnostic measures descendant relatedness, not the age of the donor.
+
+### Panmixia
+
+In [30 paired replicates](fixed-pan.csv) with 100 typed markers, global
+all-node copying had 2.00% lower dosage RMSE than global sample-only copying
+on true trees (ratio 0.9800, 95% interval 0.9699–0.9889). On inferred trees
+the ratio was 1.0024 (0.9911–1.0137). Replacing true trees with inferred ones
+increased all-node RMSE by 2.28% (1.22–3.41%). With 25 markers the increase
+was 1.26% (0.64–1.97%). Global sample-only scores were identical on both
+trees at both densities, as expected from the unchanged donor genotypes.
+
+This experiment implicates the inferred representation under fixed rates.
+Tree inference changes ancestral alleles, node lifetimes and state counts
+along with topology. The comparison cannot isolate those effects individually
+or establish which explains the rice gap.
