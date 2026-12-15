@@ -354,3 +354,11 @@ higher absolute RMSE in both windows, but the excess over Beagle changes
 sign. The relation between ancestral mass and error reverses between
 windows. These are associations on two diploids and can be confounded by
 local diversity, marker spacing and ancestry.
+
+For the [calibrated split-population panels](calibrated-split.csv) at 100
+markers, grandparent moves reduce RMSE relative to global all-node copying
+by 1.73% on true trees and 1.74% on inferred trees. For global copying,
+the inference penalty is 1.24% (0.55–1.97%). On [calibrated panmictic
+panels](calibrated-pan.csv) the corresponding inference penalty is 1.47%
+(0.80–2.21%). These comparisons use the continuous global control. They
+are distinct from the direct stock Beagle and native upstream comparison.
