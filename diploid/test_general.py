@@ -1,3 +1,4 @@
+from adaptive import Mixture, Adaptive, merge, costs
 import numpy as np
 import pytest
 
@@ -55,3 +56,62 @@ class TestGeneral:
         changing.steps[0].t.fill(0)
         with pytest.raises(ValueError, match="compatible path"):
             smooth(changing)
+
+    def test_exact_factors(self, changing):
+        compare(smooth(changing, Mixture.start), enumerate_paths(changing))
+
+    def test_zero_components(self, changing):
+        changing.sites[0] = Site(np.array([0.0, 1.0]), np.array([1.0, 0.0, 0.0]))
+        changing.sites[1] = Site(np.zeros(3), np.array([1.0, 0.2, 0.3]))
+        compare(smooth(changing, Mixture.start), enumerate_paths(changing))
+
+    def test_operator(self, changing):
+        expected = smooth(changing)
+
+        class Operator:
+            def __init__(self, t):
+                self.forward = lambda v: v @ t
+                self.backward = lambda v: v @ t.T
+
+        changing.steps = [Operator(s.t) for s in changing.steps]
+        compare(smooth(changing, Mixture.start, Adaptive(0)), expected)
+
+
+class TestAdaptive:
+    @pytest.fixture
+    def state(self):
+        rng = np.random.default_rng(42)
+        return Mixture(
+            rng.dirichlet(np.ones(7)),
+            rng.dirichlet(np.ones(8), 7),
+            rng.dirichlet(np.ones(8), 7),
+        )
+
+    def test_identity(self, state):
+        i, j, d = costs(state)
+        for a, b, delta in zip(i, j, d):
+            new = merge(state, a, b)
+            assert abs(np.abs(new.dense() - state.dense()).sum() - delta) < 1e-14
+            for axis in (0, 1):
+                np.testing.assert_allclose(
+                    new.dense().sum(axis), state.dense().sum(axis)
+                )
+
+    def test_budget(self, state):
+        for budget in (0, 0.05, 0.3, 2):
+            reducer = Adaptive(budget)
+            s = reducer(state, 0, False)
+            diff = np.abs(s.dense() - state.dense()).sum()
+            assert diff <= reducer.history[0].bound + 1e-14
+            assert reducer.history[0].bound <= budget
+
+    def test_forced(self, state):
+        reducer = Adaptive(0, 2)
+        assert len(reducer(state, 0, False).w) == 2
+        assert reducer.history[0].forced == 5
+
+    def test_exact_reduction(self, state):
+        state.u[1] = state.u[0]
+        s = Adaptive(0)(state, 0, False)
+        assert len(s.w) == 6
+        np.testing.assert_allclose(s.dense(), state.dense())
