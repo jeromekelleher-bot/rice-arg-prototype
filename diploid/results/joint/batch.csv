@@ -1,0 +1,9 @@
+panel,sites,rank,mode,batch_cpu_s,max_diff
+pilot,10000,2,before,6.176399185,0.0
+pilot,10000,4,before,12.391970551,0.0
+distal,10000,2,before,10.748207802,0.0
+distal,10000,4,before,22.209294458,0.0
+pilot,10000,2,after,5.865168994999999,0.0
+pilot,10000,4,after,12.082555874999999,0.0
+distal,10000,2,after,9.602616752,0.0
+distal,10000,4,after,20.927763364,0.0

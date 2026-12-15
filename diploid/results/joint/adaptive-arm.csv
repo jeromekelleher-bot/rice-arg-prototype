@@ -1,0 +1,2 @@
+panel,sites,rank,method,target,hidden,rmse,links,switches,solve_s,elapsed_s,peak_mib,tolerance,solve_cpu_s,reductions,rank_sum,forced
+chr3-right-t30,1222077,2,hierarchy,3,1203167,0.15730550924596728,3165,782,692.3570437809976,710.7693986040103,7412.63671875,0.001,666.253527648,6330,12619.0,9469

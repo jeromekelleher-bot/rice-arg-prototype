@@ -1,5 +1,21 @@
 # Rice ARG prototype
 
+See [terminal mutation inheritance](diploid/TERMINAL.md) for singleton placement and dosage calibration.
+
+See [where inference loses accuracy](diploid/INFERENCE.md) for topology, unary ancestry and phase diagnostics.
+
+See [the breakpoint experiments](diploid/BREAKPOINTS.md) for the effects of tsinfer on joint inference.
+
+See [which part of the ARG improves joint inference](diploid/FOLLOWUP.md) for matched sample controls and adaptive merging.
+
+See [joint ARG-LS results](diploid/JOINT.md) for frozen simulation comparisons and full-arm rice inference.
+
+See [simulated truth benchmarks](diploid/KNOWN.md) for joint imputation and phasing against Beagle.
+
+See [adaptive diploid inference on changing ARGs](diploid/ADAPTIVE.md) for all-node compression measurements and error checks.
+
+See [tree-compressed diploid inference](diploid/TREE.md) for joint phasing and imputation on a full rice chromosome arm.
+
 See [ARG-conditioned copying](results/lineage/README.md) for a generative imputation model and [Viterbi sample matching](results/paths/README.md) for experiments on tsinfer paths and population structure.
 
 See [weighted copying on the rice ARGs](results/weights/README.md) for the tsls implementation checks and comparison with phased Beagle.
