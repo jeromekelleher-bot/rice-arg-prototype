@@ -362,3 +362,18 @@ the inference penalty is 1.24% (0.55–1.97%). On [calibrated panmictic
 panels](calibrated-pan.csv) the corresponding inference penalty is 1.47%
 (0.80–2.21%). These comparisons use the continuous global control. They
 are distinct from the direct stock Beagle and native upstream comparison.
+
+The [training table](beagle-training.csv) selects conserving for the
+true trees and tree_nodes for inferred trees. Rate multipliers are 1
+at 25 markers and 4 at 100 markers. Both select mismatch 0.0005.
+Beagle selects generating Ne, error 0.0005 and cluster 0.0005 cM at
+both densities. The first 30 evaluation panels showed a large advantage
+at 100 markers even for sample-only copying. Since 0.0005 cM is 500 bp
+in these simulations, the original grid may disadvantage Beagle.
+Treat these results as provisional until checking cluster=0.
+
+Run `an_unclustered.py` to repeat the complete Ne and error grid with
+clustering off on training replicates. This sensitivity analysis was
+added after inspecting the panmictic results. It retains the original
+evaluation scores and also changes clustering alone at the selected
+settings. There are no changes to the ARG models for this analysis.
