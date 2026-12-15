@@ -67,6 +67,12 @@ def metrics(ts, seed, mode, targets, donors):
             )
         loss = np.square(np.stack([p.dosage for p in results]) - y)
         loss[:, typed] = 0
+        if n == 512 and mode in ("true", "map"):
+            np.save(cache / f"{seed}-{mode}-{mask}-loss.npy", loss)
+            np.save(
+                cache / f"{seed}-{mode}-{mask}-phase.npy",
+                np.concatenate([p.same_phase for p in results]),
+            )
         rare = np.minimum(ac, n - ac) < 0.05 * n
         links = switches = 0
         brier = 0
