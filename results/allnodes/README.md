@@ -570,3 +570,15 @@ all seven settings in both 10K windows against batches saved before the
 memory change. All stored float32 dosages and double-precision sums of
 squared errors matched exactly. Run `an_replay.py` with the original
 development cache to reproduce the cross-version comparison.
+
+## Held-out comparison protocol
+
+After `an_develop.py` and `an_validate.py`, run `an_holdout.py`. Sum the
+squared errors by accession over the two intervals and keep each accession
+paired across all models in 10,000 bootstrap resamples. Report pointwise
+95% intervals and Bonferroni intervals for each reference separately.
+The primary rice family contains eight comparisons with Beagle, including
+upstream conserving. Secondary families compare the seven continuous
+fits with conserving and the six local fits with continuous global. Each
+family addresses its own reference. The per-interval results are descriptive.
+Inference is conditional on these windows and their available flanking data.

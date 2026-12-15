@@ -14,6 +14,7 @@ import an_beagle
 import an_controls
 import an_decision
 import an_develop
+import an_holdout
 import an_kernel
 import an_pair_report
 import an_pairs
@@ -318,3 +319,22 @@ def test_random_forest(seed, lib):
         for tiled in (False, True):
             prediction = solver.run(h, *args, block=seed + 3, tiled=tiled).prediction
             np.testing.assert_allclose(prediction, expected, rtol=0, atol=1e-9)
+
+
+def test_holdout_contrasts():
+    ref_loss = np.arange(1, 41, dtype=float)
+    values = {
+        "beagle": ref_loss,
+        "conserving": ref_loss * 1.03**2,
+        "global": ref_loss,
+        "gnn": ref_loss * 0.99**2,
+    }
+    draws = np.random.default_rng(42).integers(40, size=(1000, 40))
+    rows = {(r[0], r[1]): r for r in an_holdout.contrasts(values, 80, draws)}
+    assert len(rows) == 6
+    row = rows["gnn", "beagle"]
+    np.testing.assert_allclose(row[5:10], 0.99)
+    assert row[10:12] == ["meets", 40]
+    assert rows["conserving", "beagle"][10] == "fails"
+    assert rows["gnn", "conserving"][10] == ""
+    np.testing.assert_allclose(rows["gnn", "conserving"][-2:], 0.99 / 1.03)
