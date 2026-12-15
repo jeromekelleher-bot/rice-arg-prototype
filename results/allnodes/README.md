@@ -98,48 +98,68 @@ both have intervals spanning parity with expanded Beagle.
 genotypes, active state counts and RMSE on the ten development accessions.
 The direct unary remedy seen in simulations does not help these rice ARGs.
 
+## Direct phased Beagle simulation benchmark
 
-## Calibrating upstream tsls
+Run `an_compare.py` followed by `an_sim_report.py` with stock Beagle
+5.5 (27Feb25.75f) at `work/beagle.jar`. The SHA-256 digest is
+`7319f4af9638be05c18dcc1bfb8fb41a58a09293507ebf0d54617d0e40df5a70`.
+Reference VCFs contain all 128 donor haplotypes. Query VCFs expose only
+the nested 25 or 100 typed markers on 24 phased haplotypes. The map is
+1 cM/Mb. Check marker and sample order, alleles and typed dosages before
+using Beagle's DS field on hidden sites. Simulated positions move from
+zero-based to one-based coordinates for both methods.
 
-On the first ten accessions, the best of 12 shortlisted settings was
-`conserving` with the NAM map, rate multiplier 3 and mismatch probability
-0.04. It gave 0.080140 dosage RMSE versus 0.078561 for phased Beagle
-(+2.01%). We froze this setting for validation on the other 40 accessions.
-The [calibration table](calibration.csv) pools squared errors over 96,156
-hidden pilot sites and 98,758 hidden distal sites per accession before
-taking the square root. Selection used these same ten accessions.
+Select from stock defaults, generating Ne with EM disabled, and the
+Cartesian product of Ne multipliers 0.25, 1, 4 and 16, mismatch 0.0005,
+0.002, 0.01 and 0.04, and cluster 0.005 or 0.0005 cM with EM disabled.
+Use the same Ne multipliers and mismatches for upstream tree_nodes and
+conserving, with per-base hazard 4 Ne r / 128. Verify the matched-odds
+all_nodes prediction on the first query of each tree_nodes run.
 
-For the first query in each interval, matching per-destination switch odds
-between `tree_nodes` and `all_nodes` gave maximum absolute differences in
-allele probabilities below 2e-13. The grid uses a fixed median node-count
-correction for `all_nodes`, so rows with the same multiplier need not coincide.
+See [the additional success criterion](PLAN.md#8-additional-success-criterion-agreed-during-execution).
+The primary row is pooled, both densities, true over beagle. Report
+replicate wins as well as a paired, design-stratified bootstrap. Entries
+labelled inferred_frozen use the upstream setting learned on true trees.
+Other inferred entries use the corresponding inferred training replicates.
+The calibrated local models use their earlier, smaller training grid.
 
-## Numerical feasibility
+The [training table](beagle-training.csv) selects conserving for the
+true trees and tree_nodes for inferred trees. Rate multipliers are 1
+at 25 markers and 4 at 100 markers. Both select mismatch 0.0005.
+Beagle selects generating Ne, error 0.0005 and cluster 0.0005 cM at
+both densities. The first 30 evaluation panels showed a large advantage
+at 100 markers even for sample-only copying. Since 0.0005 cM is 500 bp
+in these simulations, the original grid may disadvantage Beagle.
+Treat these results as provisional until checking cluster=0.
 
-The [timings](feasibility.csv) cover the first two diploids and 2,000 pilot
-sites, one run each after setup. We used global redistribution at departures,
-global rate 0.1, local rate 1 where applicable and mismatch probability 0.08.
-These tiny runs check computational cost. They cannot establish accuracy
-relative to Beagle. The solver processes every intervening marginal tree.
+Run `an_unclustered.py` to repeat the complete Ne and error grid with
+clustering off on training replicates. This sensitivity analysis was
+added after inspecting the panmictic results. It retains the original
+evaluation scores and also changes clustering alone at the selected
+settings. There are no changes to the ARG models for this analysis.
 
-## Reproduce on the benchmark VM
+### Original stock grid on 90 paired replicates
 
-Use the phased inputs and cached Beagle dosages from the weights and pilot
-experiments. Point PYTHONPATH at a built tsls checkout of 4c3aed6 and use
-the rice environment with SciPy. Run from the repository root.
+Across 2,856,408 hidden dosage calls over both masks, upstream conserving
+on true trees scored 0.151247 against 0.176991 for the initial stock grid.
+The [ratio](beagle-native.csv) was 0.8545 (0.8427–0.8664). It won 89 of
+90 [paired replicates](beagle-replicates.csv). Applying the frozen model
+to inferred trees raised RMSE by 1.01% (0.66–1.38%). Refitting the inferred
+model reduced this gap to 0.89% (0.60–1.17%). The initial advantage over
+Beagle was much larger at 100 markers than 25.
 
-```sh
-mkdir -p work/allnodes
-sh scripts/an_build.sh
-export PYTHONPATH=../../tskit-dev/tsls-an-base OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-for script in benchmark native tune report validate; do
-    uv run --no-project --python work/a2/bin/python --with scipy python scripts/an_${script}.py
-done
-uv run --no-project --python work/gap/sim/bin/python python scripts/an_simulate.py
-```
+A **short-panel sensitivity** is essential here. The whole region spans
+0.25 cM. In one training panel reducing the step size for Beagle's IBS
+search helped much more than turning off marker clustering. Run
+`an_short.py` for the extra stock Beagle grid, using imp-step 0.005 cM,
+imp-segment 0.1 cM and an additional step sweep, without modifying
+Beagle. We added this comparison after inspecting the first panmictic
+results. Do not attribute the original margin to ancestral copying.
 
-The simulation generator produced 70 paired true and inferred reference
-genealogies for each of three demographic designs. The fixed-rate comparison uses replicates 10 through 39. The independent confirmation uses 40 through 69.
+After the two sensitivity runs, `an_sensitivity.py` selects Beagle settings
+by training error across the three grids and reports paired contrasts
+against that expanded benchmark. Interpret the expanded grid as a
+sensitivity check because its scope was informed by evaluation results.
 
 ## Paired simulation design
 
@@ -177,19 +197,6 @@ Tree inference changes ancestral alleles, node lifetimes and state counts
 along with topology. The comparison cannot isolate those effects individually
 or establish which explains the rice gap.
 
-## Held-out accessions for upstream tsls
-
-On [40 held-out accessions](validation.csv) the frozen conserving setting
-gave 0.080165 RMSE versus 0.078771 for Beagle across 7,796,560 calls.
-The ratio of 1.0177 (95% interval 1.0005–1.0371) spans 1.01, so the
-pooled result is inconclusive. The pilot missed the margin at 1.0396
-(1.0260–1.0570). The distal interval was inconclusive at 1.0041
-(0.9811–1.0294). These are pointwise intervals for one frozen upstream
-model using 10,000 paired accession resamples with both intervals kept
-together. The intervals are conditional on these two development regions.
-Independent chromosome transfer and comparison to genealogical models
-are still pending.
-
 ### Split populations
 
 In [30 paired split-population replicates](fixed-split.csv) at 100 markers,
@@ -221,6 +228,218 @@ continuing to investigate ancestral copying. Separate rate calibration,
 boundary controls and rice results for the local models are needed
 before drawing a conclusion about the rice benchmark.
 
+## Calibration sequence
+
+For simulations, run `an_calibrate_sim.py` after generating panels.
+Replicates 0–9 per design supply two training diploids per panel, one
+from each half of the sample. Pool across designs and independently
+minimise dosage SSE for each marker density, tree source, model and state
+space. Then score the other 30 replicates per design on all 12 diploids.
+
+[Simulation calibration settings](simulation-settings.csv) are fixed before
+evaluation. Forty-four of 56 comparisons select the smallest tested mismatch
+probability (0.002). At 100 typed sites the global models also select the
+highest tested rate (4). These are grid choices and need not be continuous
+optima.
+
+For the [calibrated split-population panels](calibrated-split.csv) at 100
+markers, grandparent moves reduce RMSE relative to global all-node copying
+by 1.73% on true trees and 1.74% on inferred trees. For global copying,
+the inference penalty is 1.24% (0.55–1.97%). On [calibrated panmictic
+panels](calibrated-pan.csv) the corresponding inference penalty is 1.47%
+(0.80–2.21%). These comparisons use the continuous global control. They
+are distinct from the direct stock Beagle and native upstream comparison.
+
+For the [calibrated admixture panels](calibrated-mix.csv) at 100 markers,
+grandparent moves reduced all-node RMSE by 2.23% on true trees and 1.80%
+on inferred trees versus global copying. Across all designs and both
+densities the [local comparison](beagle-local.csv) gives RMSE 0.150325 for
+true-tree grandparent moves and 0.150626 for the normalised hierarchy.
+These are exploratory comparisons among multiple models.
+
+## Mechanism controls
+
+Run `an_controls.py` for the middle 64 sites of each inferred evaluation
+replicate. Keep the 100-marker mask restricted to that window. Use dense
+matrix exponentials to match mean probability of changing donor **within
+each marginal-tree interval**, before the identical boundary operation.
+For a local transition matrix P on n donors the uniform redraw probability
+is (n − trace(P)) / (n − 1). A second control permutes rows and columns
+together within sample status using one random order restricted to each
+tree's active donors. It preserves the transition matrix up to relabelling
+while altering its alignment with the emitted alleles. Stationary bias is
+the total variation distance from uniform on a fixed tree.
+
+Run `an_unary.py` to subdivide terminal edges of every fourth sample, then
+remove unary nodes by simplification. Original sample genotypes must match
+at every site. This changes which ancestral alleles and identities are
+available to the HMM. The removal also affects pre-existing unary nodes.
+
+The [short-window controls](mechanism.csv) show substantial stationary
+bias on panmictic reference trees for parent, GNN and grandparent moves
+(mean total variation 0.168, 0.175 and 0.144). Hierarchical refresh and
+diffusion preserve uniform weights on each fixed tree to numerical precision.
+The grandparent ratio against matched uniform is 0.9998 (0.9989–1.0010).
+This short-window contrast alone cannot explain the gain on full panels.
+Unscaled hierarchy improves on both matched and shuffled controls in
+these windows, even though its absolute accuracy was poor across full
+inferred panels. Comparing like switch rates matters.
+
+Across the [90 unary controls](unary.csv), inserting unary nodes on a
+quarter of terminal branches changed global RMSE by at most 0.11% per
+design. Removing all unary nodes improved it by 1.47% under panmixia
+(95% interval 0.49–2.51%) and by 1.22% with admixture (0.57–1.91%).
+For the split design the 0.54% improvement was inconclusive. The two
+perturbations are asymmetric. Simplification removes pre-existing nodes
+as well as the ones we added, and can change the lifetime of a donor.
+The global model therefore depends on how an inferred genealogy is
+represented, even with identical sample genotypes. Run `an_rice_unary.py`
+for a corresponding ten-accession sensitivity check with unmodified tsls.
+
+The [complete short-window controls](mechanism.csv) show stationary
+total variation around 0.14–0.18 for the directional operators across
+all three designs. The grandparent RMSE ratio against matched uniform
+ranges from 0.99966 to 0.99998 in these short windows. This contrast
+uses little flanking information and is distinct from full simulation
+imputation. Removing Beagle marker clustering alone gives little change
+in [training error](unclustered-training.csv) at either density.
+
+## Calibrating upstream tsls
+
+On the first ten accessions, the best of 12 shortlisted settings was
+`conserving` with the NAM map, rate multiplier 3 and mismatch probability
+0.04. It gave 0.080140 dosage RMSE versus 0.078561 for phased Beagle
+(+2.01%). We froze this setting for validation on the other 40 accessions.
+The [calibration table](calibration.csv) pools squared errors over 96,156
+hidden pilot sites and 98,758 hidden distal sites per accession before
+taking the square root. Selection used these same ten accessions.
+
+For the first query in each interval, matching per-destination switch odds
+between `tree_nodes` and `all_nodes` gave maximum absolute differences in
+allele probabilities below 2e-13. The grid uses a fixed median node-count
+correction for `all_nodes`, so rows with the same multiplier need not coincide.
+
+## Held-out accessions for upstream tsls
+
+On [40 held-out accessions](validation.csv) the frozen conserving setting
+gave 0.080165 RMSE versus 0.078771 for Beagle across 7,796,560 calls.
+The ratio of 1.0177 (95% interval 1.0005–1.0371) spans 1.01, so the
+pooled result is inconclusive. The pilot missed the margin at 1.0396
+(1.0260–1.0570). The distal interval was inconclusive at 1.0041
+(0.9811–1.0294). These are pointwise intervals for one frozen upstream
+model using 10,000 paired accession resamples with both intervals kept
+together. The intervals are conditional on these two development regions.
+
+
+## What is the rice model copying?
+
+On the [full development intervals](diagnostics.csv), conserving puts
+87.38% of the posterior on samples in the pilot and 97.69% in the distal
+window, for the first two diploids. Ancestral mass on states that disappear
+by the next typed site is 0.062% and 0.048% of the total. Yet redraws from
+departures account for 1.83% and 12.87% of posterior redraws into hidden
+sites. Effects on the copying path could therefore differ from effects
+on the final dosage.
+
+For the same fitted conserving posterior, conditioning each phase on
+copying a sample changes pilot RMSE from 0.084712 to 0.084616 and distal
+from 0.065315 to 0.065254. Restricting to ancestral states alone gives
+0.091770 and 0.070432. The small gain from discarding ancestral mass at
+the last step does not account for a multi-percent accuracy gap on these
+queries. This experiment leaves the earlier transitions unchanged.
+
+Run `an_association.py` after the diagnostics to group hidden calls by
+[posterior attributes](posterior-associations.csv). The quartile with the
+highest proportion of short-lived ancestors among internal states has
+higher absolute RMSE in both windows, but the excess over Beagle changes
+sign. The relation between ancestral mass and error reverses between
+windows. These are associations on two diploids and can be confounded by
+local diversity, marker spacing and ancestry.
+
+## 10K-site rice screen
+
+Run `an_rice_screen.py` followed by `an_screen_report.py` in the benchmark
+environment after compiling the tiles library. The [screen table](screen.csv)
+includes a family once every grid point has run on both intervals. Rates
+use the NAM map, with uniform redistribution at node departures. The first
+two diploids are for screening only. Beagle has the surrounding markers of
+the original benchmark, whereas the prototype sees a truncated interval.
+This and the small query set make the ratios unsuitable for a decision.
+
+All 228 settings completed on both intervals. For these two accessions
+the lowest pooled RMSE was 0.066855 for diffusion, followed by 0.067077
+for grandparent moves, against 0.067546 for global. All four parent,
+GNN, grandparent and diffusion winners used global rate 0.1, local rate
+10 and mismatch probability 0.01. These are boundary choices, and the
+next stage varies the rates and departure policies.
+
+The global and two hierarchy grids initially favour the lowest tested
+global rate and mismatch probability. The normalised hierarchy with local
+rate 0.1 is almost indistinguishable from global at that setting. We retain
+both for larger calibration because these rankings can change with the
+reference interval and the accessions being imputed.
+
+## Ten-accession refinement
+
+The [initial ten-accession pass](early-refine.csv) reverses the two-accession
+ranking. On these same 10K-site windows, global rate 3 with mismatch 0.04
+beats rate 0.1 with mismatch 0.01 by about 3% in dosage RMSE. The best
+normalised hierarchy in this pass is within 0.31% of global. This is
+tuning evidence only. Because the preferred rates changed, the full
+refinement also revisits loss and lineage redistribution at each new
+winner, exchanges global and local rate by factors of two, tests a
+mismatch interaction and expands high local rates before 100K validation.
+
+For rice compile a second copy of the tile library with `-DLANES=8`
+as `work/allnodes/tiles8.so`. Run `an_develop.py --early` for the
+three completed grids or `an_develop.py` for all families after screening.
+Refine the leading setting of each family on ten diploids, including
+joint rate and mismatch reductions, the upstream rate and mismatch anchor,
+and loss and lineage departure alternatives. Retain one per family on
+the full development intervals. The separate 40-accession validation
+chooses the two local models for chromosome transfer. Validation intervals
+at this stage are exploratory and pointwise.
+
+The [first full rice calibration](early-train.csv) covers 1,949,140
+hidden calls across ten diploids. Continuous global copying gives
+0.08014030 RMSE versus 0.08014027 for upstream conserving at matched
+rates. Changing transition timing alone makes little difference here.
+Both hierarchical variants in this pass score about 0.08039 versus
+0.07856 for Beagle. No validation queries entered this comparison.
+
+### All seven families
+
+On [ten development accessions](local-refine.csv) the best setting in
+each family used mismatch 0.04. Grandparent moves at global rate 0.1 and
+local rate 10 achieved 0.076907 RMSE, versus 0.077183 for global, 0.077196
+for diffusion and 0.077409 for Beagle. The ranking changed with the
+accession set, and these settings were selected on the same calls.
+
+The [expanded grid](local-neighbours.csv) moves parent and GNN to the
+front at local rate 30, global rate 0.1 and mismatch 0.04. Their RMSEs
+of 0.076491 and 0.076546 are 0.90% and 0.83% below the global control.
+Both still prefer the upper edge of the expanded local rate grid.
+Only raw hierarchy preferred losing probability at departures. The
+100K experiments use the first row for each family in this table.
+
+## 100K development results
+
+Across [1,949,140 hidden calls](local-train.csv) from the same ten
+accessions, GNN gave 0.079651 RMSE, improving on global by 0.61%.
+It was 1.39% above Beagle. Parent and diffusion were 1.56% and 1.59%
+above Beagle. The advantage over Beagle on the short tuning windows
+did not carry to the two longer intervals. The GNN prototype used
+2,932 CPU seconds compared with 275 for continuous global copying.
+These CPU totals include checkpoint replay and exclude input loading.
+
+## Numerical feasibility
+
+The [timings](feasibility.csv) cover the first two diploids and 2,000 pilot
+sites, one run each after setup. We used global redistribution at departures,
+global rate 0.1, local rate 1 where applicable and mismatch probability 0.08.
+These tiny runs check computational cost. They cannot establish accuracy
+relative to Beagle. The solver processes every intervening marginal tree.
+
 ## Exact compression for hierarchical clocks
 
 Within each tile we keep all endpoints of changing edges, all mutations and
@@ -250,29 +469,6 @@ directly to asymmetric parent moves or diffusion.
 
 Build with `g++ -std=c++17 -O3 -march=native -shared -fPIC scripts/an_tiles.cpp -o work/allnodes/tiles.so`
 and run `scripts/an_compression.py` in the benchmark environment.
-
-## 10K-site rice screen
-
-Run `an_rice_screen.py` followed by `an_screen_report.py` in the benchmark
-environment after compiling the tiles library. The [screen table](screen.csv)
-includes a family once every grid point has run on both intervals. Rates
-use the NAM map, with uniform redistribution at node departures. The first
-two diploids are for screening only. Beagle has the surrounding markers of
-the original benchmark, whereas the prototype sees a truncated interval.
-This and the small query set make the ratios unsuitable for a decision.
-
-All 228 settings completed on both intervals. For these two accessions
-the lowest pooled RMSE was 0.066855 for diffusion, followed by 0.067077
-for grandparent moves, against 0.067546 for global. All four parent,
-GNN, grandparent and diffusion winners used global rate 0.1, local rate
-10 and mismatch probability 0.01. These are boundary choices, and the
-next stage varies the rates and departure policies.
-
-The global and two hierarchy grids initially favour the lowest tested
-global rate and mismatch probability. The normalised hierarchy with local
-rate 0.1 is almost indistinguishable from global at that setting. We retain
-both for larger calibration because these rankings can change with the
-reference interval and the accessions being imputed.
 
 ## Compression for parent moves and diffusion
 
@@ -316,47 +512,30 @@ next observation, with follow-up ending at the last site. Effective donor
 number is the inverse sum of squared posterior weights. Near and far use
 the median genetic distance to the closest observation within each interval.
 
-## Calibration sequence
+## Reproduce on the benchmark VM
 
-For simulations, run `an_calibrate_sim.py` after generating panels.
-Replicates 0–9 per design supply two training diploids per panel, one
-from each half of the sample. Pool across designs and independently
-minimise dosage SSE for each marker density, tree source, model and state
-space. Then score the other 30 replicates per design on all 12 diploids.
+Use the phased inputs and cached Beagle dosages from the weights and pilot
+experiments. Point PYTHONPATH at a built tsls checkout of 4c3aed6 and use
+the rice environment with SciPy. Run from the repository root.
 
-For rice compile a second copy of the tile library with `-DLANES=8`
-as `work/allnodes/tiles8.so`. Run `an_develop.py --early` for the
-three completed grids or `an_develop.py` for all families after screening.
-Refine the leading setting of each family on ten diploids, including
-joint rate and mismatch reductions, the upstream rate and mismatch anchor,
-and loss and lineage departure alternatives. Retain one per family on
-the full development intervals. The separate 40-accession validation
-chooses the two local models for chromosome transfer. Validation intervals
-at this stage are exploratory and pointwise.
+```sh
+mkdir -p work/allnodes
+sh scripts/an_build.sh
+export PYTHONPATH=../../tskit-dev/tsls-an-base OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+for script in benchmark native tune report validate; do
+    uv run --no-project --python work/a2/bin/python --with scipy python scripts/an_${script}.py
+done
+uv run --no-project --python work/gap/sim/bin/python python scripts/an_simulate.py
+```
 
-## Mechanism controls
+The simulation generator produced 70 paired true and inferred reference
+genealogies for each of three demographic designs. The fixed-rate comparison uses replicates 10 through 39. The independent confirmation uses 40 through 69.
 
-Run `an_controls.py` for the middle 64 sites of each inferred evaluation
-replicate. Keep the 100-marker mask restricted to that window. Use dense
-matrix exponentials to match mean probability of changing donor **within
-each marginal-tree interval**, before the identical boundary operation.
-For a local transition matrix P on n donors the uniform redraw probability
-is (n − trace(P)) / (n − 1). A second control permutes rows and columns
-together within sample status using one random order restricted to each
-tree's active donors. It preserves the transition matrix up to relabelling
-while altering its alignment with the emitted alleles. Stationary bias is
-the total variation distance from uniform on a fixed tree.
+### Deferred transfer protocol
 
-Run `an_unary.py` to subdivide terminal edges of every fourth sample, then
-remove unary nodes by simplification. Original sample genotypes must match
-at every site. This changes which ancestral alleles and identities are
-available to the HMM. The removal also affects pre-existing unary nodes.
-
-[Simulation calibration settings](simulation-settings.csv) are fixed before
-evaluation. Forty-four of 56 comparisons select the smallest tested mismatch
-probability (0.002). At 100 typed sites the global models also select the
-highest tested rate (4). These are grid choices and need not be continuous
-optima.
+The agreed stopping point is the 40-accession validation. No transfer
+or rematch scores entered this report. The following commands document
+how to resume if that separate comparison is needed.
 
 For independent chromosome transfer, compile `an_tiles.cpp` with eight
 lanes as `work/allnodes/transfer.so`. The discrete conserving mode holds
@@ -368,17 +547,6 @@ selection. It does not score predictions. Run without the flag once the
 two local models have been frozen. Preserve all batches in
 `work/allnodes/transfer` until scoring.
 
-## Ten-accession refinement and transfer scoring
-
-The [initial ten-accession pass](early-refine.csv) reverses the two-accession
-ranking. On these same 10K-site windows, global rate 3 with mismatch 0.04
-beats rate 0.1 with mismatch 0.01 by about 3% in dosage RMSE. The best
-normalised hierarchy in this pass is within 0.31% of global. This is
-tuning evidence only. Because the preferred rates changed, the full
-refinement also revisits loss and lineage redistribution at each new
-winner, exchanges global and local rate by factors of two, tests a
-mismatch interaction and expands high local rates before 100K validation.
-
 After all predictions are saved, run `an_decision.py`. Use the same
 accession bootstrap draws for every model and chromosome. Report
 Bonferroni-adjusted percentile intervals for the three comparisons with
@@ -387,167 +555,3 @@ The primary decision uses original transfer arms together. For rematching
 compare just the two corresponding original arms. Scores by population
 use the five-cluster projection from the opposite chromosome. Costs are
 per-batch CPU totals excluding setup, with process high-water memory.
-
-The [short-window controls](mechanism.csv) show substantial stationary
-bias on panmictic reference trees for parent, GNN and grandparent moves
-(mean total variation 0.168, 0.175 and 0.144). Hierarchical refresh and
-diffusion preserve uniform weights on each fixed tree to numerical precision.
-The grandparent ratio against matched uniform is 0.9998 (0.9989–1.0010).
-This short-window contrast alone cannot explain the gain on full panels.
-Unscaled hierarchy improves on both matched and shuffled controls in
-these windows, even though its absolute accuracy was poor across full
-inferred panels. Comparing like switch rates matters.
-
-Across the [90 unary controls](unary.csv), inserting unary nodes on a
-quarter of terminal branches changed global RMSE by at most 0.11% per
-design. Removing all unary nodes improved it by 1.47% under panmixia
-(95% interval 0.49–2.51%) and by 1.22% with admixture (0.57–1.91%).
-For the split design the 0.54% improvement was inconclusive. The two
-perturbations are asymmetric. Simplification removes pre-existing nodes
-as well as the ones we added, and can change the lifetime of a donor.
-The global model therefore depends on how an inferred genealogy is
-represented, even with identical sample genotypes. Run `an_rice_unary.py`
-for a corresponding ten-accession sensitivity check with unmodified tsls.
-
-## Direct phased Beagle simulation benchmark
-
-Run `an_compare.py` followed by `an_sim_report.py` with stock Beagle
-5.5 (27Feb25.75f) at `work/beagle.jar`. The SHA-256 digest is
-`7319f4af9638be05c18dcc1bfb8fb41a58a09293507ebf0d54617d0e40df5a70`.
-Reference VCFs contain all 128 donor haplotypes. Query VCFs expose only
-the nested 25 or 100 typed markers on 24 phased haplotypes. The map is
-1 cM/Mb. Check marker and sample order, alleles and typed dosages before
-using Beagle's DS field on hidden sites. Simulated positions move from
-zero-based to one-based coordinates for both methods.
-
-Select from stock defaults, generating Ne with EM disabled, and the
-Cartesian product of Ne multipliers 0.25, 1, 4 and 16, mismatch 0.0005,
-0.002, 0.01 and 0.04, and cluster 0.005 or 0.0005 cM with EM disabled.
-Use the same Ne multipliers and mismatches for upstream tree_nodes and
-conserving, with per-base hazard 4 Ne r / 128. Verify the matched-odds
-all_nodes prediction on the first query of each tree_nodes run.
-
-See [the additional success criterion](PLAN.md#8-additional-success-criterion-agreed-during-execution).
-The primary row is pooled, both densities, true over beagle. Report
-replicate wins as well as a paired, design-stratified bootstrap. Entries
-labelled inferred_frozen use the upstream setting learned on true trees.
-Other inferred entries use the corresponding inferred training replicates.
-The calibrated local models use their earlier, smaller training grid.
-
-## What is the rice model copying?
-
-On the [full development intervals](diagnostics.csv), conserving puts
-87.38% of the posterior on samples in the pilot and 97.69% in the distal
-window, for the first two diploids. Ancestral mass on states that disappear
-by the next typed site is 0.062% and 0.048% of the total. Yet redraws from
-departures account for 1.83% and 12.87% of posterior redraws into hidden
-sites. Effects on the copying path could therefore differ from effects
-on the final dosage.
-
-For the same fitted conserving posterior, conditioning each phase on
-copying a sample changes pilot RMSE from 0.084712 to 0.084616 and distal
-from 0.065315 to 0.065254. Restricting to ancestral states alone gives
-0.091770 and 0.070432. The small gain from discarding ancestral mass at
-the last step does not account for a multi-percent accuracy gap on these
-queries. This experiment leaves the earlier transitions unchanged.
-
-Run `an_association.py` after the diagnostics to group hidden calls by
-[posterior attributes](posterior-associations.csv). The quartile with the
-highest proportion of short-lived ancestors among internal states has
-higher absolute RMSE in both windows, but the excess over Beagle changes
-sign. The relation between ancestral mass and error reverses between
-windows. These are associations on two diploids and can be confounded by
-local diversity, marker spacing and ancestry.
-
-For the [calibrated split-population panels](calibrated-split.csv) at 100
-markers, grandparent moves reduce RMSE relative to global all-node copying
-by 1.73% on true trees and 1.74% on inferred trees. For global copying,
-the inference penalty is 1.24% (0.55–1.97%). On [calibrated panmictic
-panels](calibrated-pan.csv) the corresponding inference penalty is 1.47%
-(0.80–2.21%). These comparisons use the continuous global control. They
-are distinct from the direct stock Beagle and native upstream comparison.
-
-The [training table](beagle-training.csv) selects conserving for the
-true trees and tree_nodes for inferred trees. Rate multipliers are 1
-at 25 markers and 4 at 100 markers. Both select mismatch 0.0005.
-Beagle selects generating Ne, error 0.0005 and cluster 0.0005 cM at
-both densities. The first 30 evaluation panels showed a large advantage
-at 100 markers even for sample-only copying. Since 0.0005 cM is 500 bp
-in these simulations, the original grid may disadvantage Beagle.
-Treat these results as provisional until checking cluster=0.
-
-Run `an_unclustered.py` to repeat the complete Ne and error grid with
-clustering off on training replicates. This sensitivity analysis was
-added after inspecting the panmictic results. It retains the original
-evaluation scores and also changes clustering alone at the selected
-settings. There are no changes to the ARG models for this analysis.
-
-### Original stock grid on 90 paired replicates
-
-Across 2,856,408 hidden dosage calls over both masks, upstream conserving
-on true trees scored 0.151247 against 0.176991 for the initial stock grid.
-The [ratio](beagle-native.csv) was 0.8545 (0.8427–0.8664). It won 89 of
-90 [paired replicates](beagle-replicates.csv). Applying the frozen model
-to inferred trees raised RMSE by 1.01% (0.66–1.38%). Refitting the inferred
-model reduced this gap to 0.89% (0.60–1.17%). The initial advantage over
-Beagle was much larger at 100 markers than 25.
-
-A **short-panel sensitivity** is essential here. The whole region spans
-0.25 cM. In one training panel reducing the step size for Beagle's IBS
-search helped much more than turning off marker clustering. Run
-`an_short.py` for the extra stock Beagle grid, using imp-step 0.005 cM,
-imp-segment 0.1 cM and an additional step sweep, without modifying
-Beagle. We added this comparison after inspecting the first panmictic
-results. Do not attribute the original margin to ancestral copying.
-
-For the [calibrated admixture panels](calibrated-mix.csv) at 100 markers,
-grandparent moves reduced all-node RMSE by 2.23% on true trees and 1.80%
-on inferred trees versus global copying. Across all designs and both
-densities the [local comparison](beagle-local.csv) gives RMSE 0.150325 for
-true-tree grandparent moves and 0.150626 for the normalised hierarchy.
-These are exploratory comparisons among multiple models.
-
-After the two sensitivity runs, `an_sensitivity.py` selects Beagle settings
-by training error across the three grids and reports paired contrasts
-against that expanded benchmark. Interpret the expanded grid as a
-sensitivity check because its scope was informed by evaluation results.
-
-The [first full rice calibration](early-train.csv) covers 1,949,140
-hidden calls across ten diploids. Continuous global copying gives
-0.08014030 RMSE versus 0.08014027 for upstream conserving at matched
-rates. Changing transition timing alone makes little difference here.
-Both hierarchical variants in this pass score about 0.08039 versus
-0.07856 for Beagle. No validation queries entered this comparison.
-
-The [complete short-window controls](mechanism.csv) show stationary
-total variation around 0.14–0.18 for the directional operators across
-all three designs. The grandparent RMSE ratio against matched uniform
-ranges from 0.99966 to 0.99998 in these short windows. This contrast
-uses little flanking information and is distinct from full simulation
-imputation. Removing Beagle marker clustering alone gives little change
-in [training error](unclustered-training.csv) at either density.
-
-## All-family rice refinement
-
-On [ten development accessions](local-refine.csv) the best setting in
-each family used mismatch 0.04. Grandparent moves at global rate 0.1 and
-local rate 10 achieved 0.076907 RMSE, versus 0.077183 for global, 0.077196
-for diffusion and 0.077409 for Beagle. The ranking changed with the
-accession set, and these settings were selected on the same calls.
-
-The [expanded grid](local-neighbours.csv) moves parent and GNN to the
-front at local rate 30, global rate 0.1 and mismatch 0.04. Their RMSEs
-of 0.076491 and 0.076546 are 0.90% and 0.83% below the global control.
-Both still prefer the upper edge of the expanded local rate grid.
-Only raw hierarchy preferred losing probability at departures. The
-100K experiments use the first row for each family in this table.
-
-## 100K development results
-
-Across [1,949,140 hidden calls](local-train.csv) from the same ten
-accessions, GNN gave 0.079651 RMSE, improving on global by 0.61%.
-It was 1.39% above Beagle. Parent and diffusion were 1.56% and 1.59%
-above Beagle. The advantage over Beagle on the short tuning windows
-did not carry to the two longer intervals. The GNN prototype used
-2,932 CPU seconds compared with 275 for continuous global copying.
-These CPU totals include checkpoint replay and exclude input loading.

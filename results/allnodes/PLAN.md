@@ -186,3 +186,14 @@ short-training.csv before generating these data. No further tuning on
 these panels. Report both marker densities, the frozen inferred contrast
 and matched tree_nodes, plus secondary grandparent and hierarchy models
 from simulation-settings.csv. Keep the 90 new panels separate.
+
+## 10. Agreed stopping point
+
+After simulation confirmation and the ten-accession 100K comparison,
+finish the seven frozen settings on the 40 held-out rice accessions
+in both development intervals. Defer transfer and rematching. The
+22 completed baseline transfer batches remain unscored. Retain the
+original transfer protocol for possible later use. Report pointwise
+and family-wise intervals for validation and identify the two local
+settings that would carry forward. Selection on validation makes a
+future independent transfer test important for a deployment decision.
