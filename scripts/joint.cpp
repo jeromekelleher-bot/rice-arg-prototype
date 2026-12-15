@@ -296,13 +296,14 @@ struct Joint : Tiles {
     return num / denom;
   }
   void full_vectors() {
-    if (z.model != HIERARCHY || (!z.samples && z.l <= 0) || z.stats ||
-        (z.samples && z.posterior))
-      throw std::runtime_error("expected fixed hierarchy");
+    if (z.model != HIERARCHY ||
+        (z.posterior && (z.l <= 0 || z.stats || z.samples)))
+      throw std::runtime_error("unsupported full vector comparison");
     Array f(n), b(n);
     std::vector<Array> saved(z.events);
     std::vector<Mix> weight(z.events);
     seek(0);
+    int samples = std::count(z.is_sample, z.is_sample + n, 1);
     for (int u : donor)
       f[u] = V{} + 1. / donor.size();
     for (int k = 0; k < z.events; k++) {
@@ -310,6 +311,9 @@ struct Joint : Tiles {
         propagate(f, z.x[k] - z.x[k - 1], false);
         edit(k, true, &f);
       }
+      if (z.samples && int(donor.size()) != samples)
+        throw std::runtime_error(
+            "sample control assumes continuously active tips");
       logp += std::log(observe(f, left, z.site[k]));
       save(f, saved[k]);
       weight[k] = left;

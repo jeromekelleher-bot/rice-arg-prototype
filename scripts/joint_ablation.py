@@ -1,6 +1,8 @@
 """Hold the hierarchy fixed while restricting donor eligibility to samples."""
 
+import argparse
 import csv
+from functools import partial
 from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 
@@ -12,7 +14,7 @@ from joint_model import Joint
 from joint_report import save
 
 
-def evaluate(job):
+def evaluate(job, adaptive=False):
     design, i = job
     a = panel(design, i)
     rows = []
@@ -28,21 +30,34 @@ def evaluate(job):
                 for t, y in enumerate(a.y[::2] + a.y[1::2]):
                     calls = np.where(hidden, -1, y)
                     p = engine.predict(
-                        calls, "hierarchy", 2 * g - local, local, 0.0005, samples=True
+                        calls,
+                        "hierarchy",
+                        2 * g - local,
+                        local,
+                        0.0005,
+                        samples=True,
+                        adaptive=adaptive,
                     )
                     total += score(a, n, t, p.gp @ np.arange(3), p.same)
+                if adaptive:
+                    name = "adaptive-" + name
                 rows.append([design, i, n, name, *total])
     return rows
 
 
 if __name__ == "__main__":
-    data = inputs()
-    with ProcessPoolExecutor(2) as pool, (out / "ablation.csv").open("w") as f:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--adaptive", action="store_true")
+    args = parser.parse_args()
+    prefix = "ablation-adaptive" if args.adaptive else "ablation"
+    data = inputs(["adaptive", "ablation"] if args.adaptive else [])
+    run = partial(evaluate, adaptive=args.adaptive)
+    with ProcessPoolExecutor(2) as pool, (out / f"{prefix}.csv").open("w") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(
             "design replicate markers method hidden sse links switches phase_brier_sum".split()
         )
-        for batch in pool.map(evaluate, product(designs, range(70, 100))):
+        for batch in pool.map(run, product(designs, range(70, 100))):
             for d, i, n, name, *scores in batch:
                 if name == "tips-global":
                     np.testing.assert_allclose(
@@ -59,8 +74,17 @@ if __name__ == "__main__":
         ("tips-true", "tips-global"),
         ("tips-inferred", "tips-global"),
     ]
+    if args.adaptive:
+        pairs = [
+            ("adaptive-true", "adaptive-tips-true"),
+            ("adaptive-inferred", "adaptive-tips-inferred"),
+            ("adaptive-tips-true", "adaptive-tips-global"),
+            ("adaptive-tips-inferred", "adaptive-tips-global"),
+            ("adaptive-tips-true", "tips-true"),
+            ("adaptive-tips-inferred", "tips-inferred"),
+        ]
     save(
-        "ablation-summary.csv",
+        f"{prefix}-summary.csv",
         "markers method reference rmse reference_rmse ratio lo hi switch_diff sw_lo sw_hi",
         contrasts(data, pairs),
     )

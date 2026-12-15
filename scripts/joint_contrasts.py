@@ -6,9 +6,9 @@ import numpy as np
 from joint_report import out, save, metrics, designs
 
 
-def inputs():
+def inputs(extra=()):
     data = {}
-    for filename in ["confirm-pairs", "native", "sensitivity"]:
+    for filename in ["confirm-pairs", "native", "sensitivity", *extra]:
         with (out / (filename + ".csv")).open() as f:
             for row in csv.DictReader(f):
                 key = (

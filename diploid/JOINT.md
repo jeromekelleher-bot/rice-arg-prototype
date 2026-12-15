@@ -1,5 +1,7 @@
 # Joint imputation and phasing on the donor ARG
 
+See the [follow-up on donor eligibility, adaptive ranks and throughput](FOLLOWUP.md).
+
 **The hierarchical model passed both frozen simulation criteria.** On
 90 new 250 kb panels it reduced hidden dosage RMSE by 5.08% and made
 191 fewer phase switches than tuned Beagle 5.5. The inferred donor ARG
@@ -122,7 +124,7 @@ On [15 panels](results/joint/rank-summary.csv), the RMS dosage change
 from rank 16 was 0.0141 at rank 4 and 0.00765 with adaptive rank capped
 at 4. The latter averaged 3.15 components at reductions and forced 3,680
 merges. Its local 0.001 budget gives no bound on smoothed error.
-Rank 16 is also approximate. Adaptive ranks remain experimental here.
+Rank 16 is also approximate. The [follow-up](FOLLOWUP.md) ports adaptive merging to tsls.
 
 An independent full-vector [posterior diagnostic](results/joint/flow.csv)
 on those panels agreed with tiled genotype probabilities within 1.7e−14.
@@ -235,4 +237,4 @@ in `work/gap` and `work/weights`. The [partition measurement](../scripts/joint_p
 builds a disposable instrumented extension from the tsls checkout.
 It only counts groups and produces no predictions. Timings are
 machine-specific. The native API currently accepts biallelic hard calls
-and fixed ranks 2 and 4. A C++ compiler is needed for the Python build.
+and rank caps 2 and 4. A C++ compiler is needed for the Python build.

@@ -112,13 +112,14 @@ class TestJoint:
         np.testing.assert_allclose(p.same, same, atol=1e-10, rtol=0)
         assert abs(p.logp - logp) < 1e-10
 
-    def test_adaptive(self, solver):
+    @pytest.mark.parametrize("samples", [False, True])
+    def test_adaptive(self, solver, samples):
         ts, engine = solver
         y = np.full(ts.num_sites, -1)
         y[[0, 5, 8, 13, 16, -1]] = [1, 1, 1, 1, 0, 1]
         params = ("hierarchy", 2, 3, 0.02)
-        gp, _, logp = exact(ts, y, *params, reduce=True)
-        p = engine.predict(y, *params, adaptive=True)
+        gp, _, logp = exact(ts, y, *params, reduce=True, samples=samples)
+        p = engine.predict(y, *params, adaptive=True, samples=samples)
         np.testing.assert_allclose(p.gp, gp, atol=1e-10, rtol=0)
         assert abs(p.logp - logp) < 1e-10
         assert p.reductions[:, :, 0].max() == 2

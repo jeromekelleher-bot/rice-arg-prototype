@@ -1,0 +1,158 @@
+# Which part of the ARG improves joint inference?
+
+**The subtree refreshes have the clearest support.** In the 250 kb
+experiments they improved dosage when the only eligible donors were
+samples. Adding ancestral donors to this model had an uncertain effect
+on true trees and increased error on inferred trees. Adaptive merging
+improved dosage slightly under either donor choice.
+
+These are follow-up analyses of the [original experiment](JOINT.md).
+We reused the 90 confirmation panels, both masks, and the original
+hierarchical settings. We did no additional parameter selection.
+All intervals below are paired, pointwise 95% bootstrap intervals
+resampling whole panels within design. They are exploratory. The
+[frozen decision](results/joint/PROTOCOL.md) still concerns the
+fixed rank-four all-node model against tuned Beagle.
+
+## Separating topology and donor eligibility
+
+With sample-only donors, each ancestral subtree clock redraws uniformly
+from the **samples** in its subtree. Branching structure therefore
+affects transitions even though only sampled haplotypes emit alleles.
+The tree changes at every breakpoint. Rates are normalized to the same
+uniform mean local departure rate on the eligible states. Sample
+donors persist, so the all-node contrast also includes the effect of
+forced redraws when ancestors disappear. We cannot isolate that
+mechanism from the alleles carried by ancestors here.
+
+The full-vector sample control uses the existing haploid subtree
+operator and the same diploid observation and merge rules. Its
+uniform limit recovered the independent matched sample solver's
+panel error totals to 1e−9. We also compared it with dense matrix
+exponentials on small changing trees. Restricting donors this way
+requires continuously active samples and is currently research code.
+
+Each entry gives hidden dosage RMSE and switch count across
+2,854,440 dosages and 42,919 informative links.
+
+| Donors and transitions | Fixed rank 4 | Adaptive cap 4 |
+|---|---:|---:|
+| Samples, global | .165552 / 671 | .165208 / 675 |
+| Samples, true hierarchy | .164421 / 665 | .163951 / 667 |
+| All nodes, true hierarchy | .164904 / 673 | .164471 / 676 |
+| Samples, inferred hierarchy | .164754 / 676 | .164317 / 666 |
+| All nodes, inferred hierarchy | .166544 / 702 | .166025 / 708 |
+
+* At fixed rank, moving from uniform sample copying to subtree
+  refreshes reduced RMSE by 0.68% (0.50–0.88%) with true trees and
+  0.48% (0.31–0.66%) with inferred trees. On true trees, the improvement
+  was 0.45% at 25 markers and 1.53% at 100.
+* Adding ancestral donors changed RMSE by +0.29% (−0.15 to +0.76%)
+  on true trees and +1.09% (+0.56 to +1.66%) on inferred trees.
+  At 100 markers on true trees the all-node/sample ratio was
+  0.9975 (0.9932–1.0020). The earlier dense-marker advantage against
+  uniform sample copying therefore provides little evidence for
+  ancestral eligibility by itself.
+* Under adaptive merging, adding ancestors changed RMSE by +0.32%
+  (−0.15 to +0.81%) on true trees and +1.04% (+0.48 to +1.62%) on
+  inferred trees. On inferred trees it added 42 switches, +0.098
+  percentage points (+0.033 to +0.165).
+
+See [fixed contrasts](results/joint/ablation-summary.csv), [adaptive
+contrasts](results/joint/ablation-adaptive-summary.csv) and the
+[matched panel counts](results/joint/ablation.csv). The global sample
+control transfers the hierarchy's hazard and mismatch. The separately
+tuned uniform sample model in the original report has different settings.
+
+## Adaptive merging in tsls
+
+With `merge_tolerance=0.001`, the solver considers both orientations
+at each subsequent typed heterozygote. It repeatedly merges the pair
+of products with the smallest local L1 change. It stops before the
+total cost exceeds 0.001 unless more merges are needed to respect
+`rank`. The two directions have independent budgets. Forced merges
+can exceed the budget, and future evidence can amplify a small local
+error. The implementation caches costs for pairs unaffected by a merge.
+
+```python
+results = tsls.diploid(
+    index, calls, hazard, mismatch=0.0005, rank=4, merge_tolerance=0.001
+)
+for result in results:  # calls has one row per target
+    retained = result.reductions[:, :, 0]
+    forced = result.reductions[:, :, 2].sum()
+```
+
+A vector still returns one result. With the default `merge_tolerance=None`
+the solver merges the oldest phase distinction. Both modes use fixed
+width storage at the cap. A lower mean retained rank does not imply
+a proportional runtime or memory reduction.
+
+Compared with fixed rank four, adaptive all-node copying reduced RMSE by
+0.26% (0.08–0.46%) on true trees and 0.31% (0.15–0.49%) on inferred
+trees. The corresponding changes of three and six additional switches
+were inconclusive. The adaptive true-ARG RMSE ratio relative to fixed
+rank eight was 0.9993 (0.9978–1.0007).
+
+The mean retained rank at reductions was 3.10 on true trees and 3.13
+on inferred trees, with 20,125 and 21,668 forced pair merges across
+85,815 reduction steps per source. A single step can merge multiple
+pairs. The native solver and prototype agreed to within 9e−14 on
+genotype probabilities, link probabilities and log likelihoods, and
+within 1e−9 on the per-anchor diagnostics. See [panel measurements](results/joint/adaptive.csv)
+and [paired contrasts](results/joint/adaptive-summary.csv).
+
+## Does donor eligibility matter under recent growth?
+
+We ran the same fixed rank-four sample hierarchy on the original six
+independent 2 Mb growth replicates per donor count, with both masks.
+The table reports pooled RMSE, the number of panels on which all-node
+copying had lower squared error, and total switch counts.
+
+| Donors | Markers | Samples | All nodes | All-node wins | Switches (samples / all) |
+|---:|---|---:|---:|---:|---:|
+| 128 | Sparse | .17388 | .17237 | 3/6 | 170 / 162 |
+| 128 | Dense | .10471 | .10356 | 6/6 | 101 / 98 |
+| 2,048 | Sparse | .05698 | .05568 | 2/6 | 31 / 29 |
+| 2,048 | Dense | .03289 | .03148 | 6/6 | 8 / 11 |
+
+All-node copying won on dosage in every dense replicate. The sparse
+pooled advantage depended on the size of the gains in a few panels.
+On the largest dense panels, adding ancestors improved RMSE by 4.29%
+but produced three extra switches in 10,532 links. The [growth
+summary](results/joint/growth-summary.csv) and [per-target sample
+results](results/joint/growth-tips.csv) use the same donor-only true
+trees and per-base settings as the previous evaluation. With only six
+replicates per setting this is descriptive evidence. These experiments
+change several features together, including segment length, demography,
+marker selection and donor number.
+
+**Recommendation.** Keep both donor choices in the evaluation. The
+subtree clocks can help with either. Ancestral eligibility looks
+especially promising for dense growth panels with known genealogy.
+The cost of ARG inference in that setting still needs to be measured
+before extrapolating to real panels.
+
+## Reproducing the comparisons
+
+Use the [original environments and input files](JOINT.md#reproduction)
+with the tsls branch at 7ce0fff. The updated
+[run script](../scripts/joint_run.sh) includes the new controls.
+To repeat just these analyses with the original simulation caches
+and committed panel scores, run from the repository root with
+`TSLS_JOINT` set to the absolute path of the compiled checkout.
+
+```bash
+export UV_PYTHON=$PWD/work/a2/bin/python
+export OPENBLAS_NUM_THREADS=1
+export PYTHONPATH="$TSLS_JOINT:$PWD/scripts:$PWD/diploid"
+scripts/joint_build.sh
+uv run --with scipy python scripts/joint_ablation.py
+uv run --with scipy python scripts/joint_adaptive.py
+uv run --with scipy python scripts/joint_ablation.py --adaptive
+uv run --with scipy python scripts/joint_growth_tips.py
+uv run --with scipy python scripts/joint_summary.py
+```
+
+The sample-only reference saves full vectors at every event. The
+2,048-donor runs use several GiB each and run serially.

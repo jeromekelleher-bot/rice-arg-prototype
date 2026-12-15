@@ -21,7 +21,7 @@ def total(rows, k):
 
 def growth():
     for key, rows in groups(
-        ["growth", "transfer"], ["donors", "mask", "method"]
+        ["growth", "transfer", "growth-tips"], ["donors", "mask", "method"]
     ).items():
         assert len(rows) == 48
         rmse = np.sqrt(

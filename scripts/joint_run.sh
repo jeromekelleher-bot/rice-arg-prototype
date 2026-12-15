@@ -33,9 +33,13 @@ experiment flow
 export PYTHONPATH="$TSLS_JOINT:$PYTHONPATH"
 experiment native
 experiment contrasts
+experiment ablation
+experiment adaptive
+experiment ablation --adaptive
 experiment strata
 experiment growth
 experiment transfer
+experiment growth_tips
 experiment summary
 if [[ "${1:-}" == "--rice" ]]; then
     experiment rice distal 2000 4 hierarchy 3 5
@@ -45,5 +49,8 @@ if [[ "${1:-}" == "--rice" ]]; then
     experiment rice pilot 100000 4 hierarchy 3 5
     experiment rice chr3-right-t30 0 2 hierarchy 3
     experiment rice_report
+    experiment rice_adaptive
+    experiment rice chr3-right-t30 0 2 hierarchy 3 --tolerance 0.001
+    cp work/joint/adaptive-chr3-right-t30-1222077-2-hierarchy-3.csv diploid/results/joint/adaptive-arm.csv
     scripts/joint_partition.sh
 fi

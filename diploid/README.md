@@ -1,5 +1,7 @@
 # Joint imputation and phasing with diploid copying
 
+See [which part of the ARG improves joint inference](FOLLOWUP.md) for matched sample controls and adaptive merging.
+
 See the [joint ARG-LS results](JOINT.md) and [research plan](PLAN.md) building on PR #19.
 
 See [simulated truth benchmarks](KNOWN.md) for paired Beagle and diploid HMM comparisons.
