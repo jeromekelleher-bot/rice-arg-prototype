@@ -1,5 +1,7 @@
 # Rice ARG prototype
 
+See [joint ARG-LS results](diploid/JOINT.md) for frozen simulation comparisons and full-arm rice inference.
+
 See [simulated truth benchmarks](diploid/KNOWN.md) for joint imputation and phasing against Beagle.
 
 See [adaptive diploid inference on changing ARGs](diploid/ADAPTIVE.md) for all-node compression measurements and error checks.

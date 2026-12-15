@@ -1,6 +1,6 @@
 # Joint imputation and phasing with diploid copying
 
-See the [joint ARG-LS research plan](PLAN.md) for the next experiments building on PR #19.
+See the [joint ARG-LS results](JOINT.md) and [research plan](PLAN.md) building on PR #19.
 
 See [simulated truth benchmarks](KNOWN.md) for paired Beagle and diploid HMM comparisons.
 
