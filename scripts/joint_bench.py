@@ -15,7 +15,7 @@ def benchmark(name, size, rank, mode):
     args = (3 * a.hazard, 0.04)
     opts = dict(positions=a.bp, rank=rank, block_size=96)
     start = time.process_time()
-    if mode == "before":
+    if mode != "after":
         results = [tsls.diploid(idx, y, *args, **opts) for y in calls]
     else:
         results = tsls.diploid(idx, calls, *args, **opts)
@@ -36,7 +36,7 @@ def benchmark(name, size, rank, mode):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["before", "after"])
+    parser.add_argument("mode", choices=["before", "single", "after"])
     args = parser.parse_args()
     for name in ["pilot", "distal"]:
         for rank in [2, 4]:

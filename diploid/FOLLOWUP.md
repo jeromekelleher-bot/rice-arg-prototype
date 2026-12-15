@@ -143,6 +143,67 @@ especially promising for dense growth panels with known genealogy.
 The 2,048-donor growth results use true trees only. The inferred
 128-donor results caution against extrapolating to real panels.
 
+## Runtime and compression on rice
+
+The native implementation shares the sorted event schedule and
+interpolated map across a batch, accumulates subtree sizes and masses
+together, and skips subtree sums at uniform boundary redraws.
+For adaptive merging it also caches pair costs unaffected by a merge.
+
+The [repeated CPU benchmark](results/joint/batch-repeat.csv) compares
+two independent target calls on e523f6e, the same calls on 7ce0fff,
+and one two-target batch on 7ce0fff. All use fixed ranks. Each cell
+is the median of three process CPU times in seconds, excluding index
+construction. We rotated the order of the three configurations.
+Targets 3 and 5 share each 10k-site panel.
+
+| Window | Rank | Previous serial | New serial | New batch |
+|---|---:|---:|---:|---:|
+| Pilot | 2 | 6.47 | 6.13 | 6.08 |
+| Pilot | 4 | 13.13 | 13.35 | 13.16 |
+| Distal | 2 | 11.19 | 10.47 | 10.59 |
+| Distal | 4 | 23.80 | 23.23 | 23.43 |
+
+Median total CPU time across the four workloads was 54.52, 53.18
+and 53.52 seconds respectively. All genotype probabilities, phase
+links and log likelihoods matched exactly. The total batch improvement
+of 1.8% over the older build was smaller than the [initial single
+run](results/joint/batch.csv) suggested. The largest gains were at
+rank two. The measurements show no consistent gain from sharing the
+event schedule alone. Each target still incurs separate tree traversal,
+checkpoint replay and message updates.
+
+[Adaptive batches](results/joint/adaptive-rice.csv) took 13.02 vs
+12.41 CPU seconds for fixed rank four in the pilot and 24.88 vs 23.46
+distally. Target 3 retained 3.84 and 3.88 components on average.
+It made 11 switch disagreements with either policy on the pilot and
+seven vs six distally. Target 5 had no phase links in those windows.
+These are single comparisons timed during other work on the VM.
+
+### Full chromosome arm
+
+The [adaptive rank-two run](results/joint/adaptive-arm.csv) on the
+highly heterozygous target covered 1,222,077 sites, 37,870 donor
+haplotypes and 1,203,167 hidden dosages in 710.8 s end to end.
+The solver used 692.4 s wall time and 666.3 s CPU. Process RSS
+peaked at 7,413 MiB, including the input and index. Across 6,330
+reduction steps the mean retained rank was 1.994 and 9,469 pair
+merges exceeded the local budget. The cap was binding almost
+everywhere. Adaptive merging chiefly changed which histories survived.
+
+| Method | RMSE | Switch disagreements out of 3,165 |
+|---|---:|---:|
+| Beagle | .16131 | 880 |
+| Earlier sample-only merge2 | .15706 | 784 |
+| All-node fixed rank 2 | .15798 | 783 |
+| All-node adaptive cap 2 | .15731 | 782 |
+
+The earlier fixed run took 1,026 s on 549fefb. Both the implementation
+and merge policy changed, and host contention varied. The time
+difference cannot be assigned to adaptive merging. The earlier sample
+solver remained substantially faster. WGS phase provides a proxy on a
+single target, so one fewer disagreement has little interpretive weight.
+
 ## Reproducing the comparisons
 
 Use the [original environments and input files](JOINT.md#reproduction)
@@ -167,3 +228,10 @@ uv run --with scipy python scripts/joint_summary.py
 
 The sample-only reference saves full vectors at every event. The
 2,048-donor runs use several GiB each and run serially.
+
+For rice, use the same local inputs as the original study. The
+`--rice` option to the run script includes adaptive windows and the
+full-arm measurement. To reproduce the separate CPU comparison,
+set `TSLS_BEFORE` to a compiled checkout at e523f6e using the same
+Python ABI and run `scripts/joint_bench.sh`. The timing script uses
+local prediction arrays in `work/joint` for the cross-build checks.
