@@ -153,3 +153,19 @@ directly to asymmetric parent moves or diffusion.
 
 Build with `g++ -std=c++17 -O3 -march=native -shared -fPIC scripts/an_tiles.cpp -o work/allnodes/tiles.so`
 and run `scripts/an_compression.py` in the benchmark environment.
+
+## 10K-site rice screen
+
+Run `an_rice_screen.py` followed by `an_screen_report.py` in the benchmark
+environment after compiling the tiles library. The [screen table](screen.csv)
+includes a family once every grid point has run on both intervals. Rates
+use the NAM map, with uniform redistribution at node departures. The first
+two diploids are for screening only. Beagle has the surrounding markers of
+the original benchmark, whereas the prototype sees a truncated interval.
+This and the small query set make the ratios unsuitable for a decision.
+
+The global and two hierarchy grids initially favour the lowest tested
+global rate and mismatch probability. The normalised hierarchy with local
+rate 0.1 is almost indistinguishable from global at that setting. We retain
+both for larger calibration because these rankings can change with the
+reference interval and the accessions being imputed.
