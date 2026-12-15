@@ -1,5 +1,7 @@
 # Rice ARG prototype
 
+See [terminal mutation inheritance](diploid/TERMINAL.md) for singleton placement and dosage calibration.
+
 See [where inference loses accuracy](diploid/INFERENCE.md) for topology, unary ancestry and phase diagnostics.
 
 See [the breakpoint experiments](diploid/BREAKPOINTS.md) for the effects of tsinfer on joint inference.

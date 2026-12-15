@@ -1,5 +1,7 @@
 # Which properties of the inferred genealogy matter?
 
+See [terminal mutation inheritance](TERMINAL.md) for singleton placement and dosage calibration.
+
 These experiments follow the [breakpoint study](BREAKPOINTS.md).
 They use simulated truth to separate three changes that occur together
 in inference. Local clades can be lost or misplaced, ancestral identities

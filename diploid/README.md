@@ -1,5 +1,7 @@
 # Joint imputation and phasing with diploid copying
 
+See [terminal mutation inheritance](TERMINAL.md) for singleton placement and dosage calibration.
+
 See [where inference loses accuracy](INFERENCE.md) for topology, unary ancestry and phase diagnostics.
 
 See [the breakpoint experiments](BREAKPOINTS.md) for the effects of tsinfer on joint inference.
