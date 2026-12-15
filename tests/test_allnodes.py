@@ -1,0 +1,85 @@
+"""Dense reference, exhaustive path and C++ transition checks."""
+
+import itertools
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+import tskit
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import an_kernel
+import an_reference as ref
+
+
+@pytest.fixture(scope="module")
+def lib(tmp_path_factory):
+    path = tmp_path_factory.mktemp("an") / "kernel.so"
+    subprocess.run(
+        [
+            "g++",
+            "-std=c++17",
+            "-O3",
+            "-shared",
+            "-fPIC",
+            "scripts/an_kernel.cpp",
+            "-o",
+            str(path),
+        ],
+        check=True,
+    )
+    return path
+
+
+@pytest.fixture(scope="module")
+def tiny():
+    t = tskit.TableCollection(10)
+    for i, age in enumerate([0, 2, 0, 0, 1, 3, 4, 0]):
+        t.nodes.add_row(flags=int(i in (0, 2, 3, 7)), time=age)
+    for left, right, pairs in [
+        (0, 3, [(4, 0), (4, 2), (1, 4), (1, 3), (5, 1), (5, 7)]),
+        (3, 4, [(5, 0), (5, 2), (6, 3), (6, 7)]),
+        (4, 7, [(1, 0), (1, 2), (1, 3), (6, 1), (6, 7)]),
+        (7, 10, [(4, 2), (4, 3), (5, 4), (5, 0), (5, 7)]),
+    ]:
+        for parent, child in pairs:
+            t.edges.add_row(left, right, parent, child)
+    for pos, u in [(1, 4), (2, 5), (5, 1), (7, 4), (9, 2)]:
+        k = t.sites.add_row(pos, "0")
+        t.mutations.add_row(k, u, "1")
+    t.mutations.add_row(1, 2, "0")
+    t.sort()
+    t.build_index()
+    t.compute_mutation_parents()
+    return t.tree_sequence()
+
+
+def x(pos):
+    return np.interp(pos, [0, 3, 5, 10], [0, 0.7, 0.7, 1.3])
+
+
+class TestAllNodes:
+    @pytest.mark.parametrize(
+        ("model", "policy", "samples"),
+        list(itertools.product(ref.models, ref.policies, [True, False])),
+    )
+    def test_smoothing(self, tiny, lib, model, policy, samples):
+        solver = an_kernel.Kernel(tiny, x, library=lib)
+        h = np.array([[0, -1, -1, 1, 0], [-1, 0, 1, -1, -1], [-1] * 5, [0, 1, 1, 0, 1]])
+        args = (model, policy, 0.5, 1.3, 0.07, samples)
+        expected = np.stack([ref.smooth(tiny, x, q, *args) for q in h])
+        for block in (1, 2, 20):
+            result = solver.run(h, *args, block=block, statistics=True, sites=[0, 2, 4])
+            np.testing.assert_allclose(result.prediction, expected, rtol=0, atol=1e-10)
+            np.testing.assert_allclose(result.posterior.sum(1), 1)
+            np.testing.assert_allclose(
+                result.stats[:, 5] + result.stats[:, 6], expected, atol=1e-10
+            )
+
+    def test_enumeration(self, tiny):
+        args = (tiny, x, [0, -1, -1, 1, 0], "gnn", "lineage", 0.5, 1.3, 0.07)
+        np.testing.assert_allclose(
+            ref.smooth(*args), ref.smooth(*args, enumerate_paths=True), atol=1e-10
+        )
