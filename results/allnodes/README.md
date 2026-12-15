@@ -1,6 +1,40 @@
 # All-node ARG-LS experiments
 
 See the [research plan](PLAN.md) for the decision rule and remaining controls.
+## Direct comparison with short-panel Beagle tuning
+
+**Upstream conserving beats stock Beagle on true trees in the expanded
+comparison.** On 90 paired evaluation panels it wins 59 times. The
+[paired ratio](expanded-native.csv) is 0.99353 (95% interval
+0.99012–0.99695), with lower RMSE at both marker densities. The
+tree_nodes alternative scores 1.00024 (0.99840–1.00205).
+These results cover 2,856,408 dosage calls counting both masks. The
+[paired data](expanded-replicates.csv) retain the replicate as the
+independent unit. The expanded grid was informed by evaluation results,
+so we set aside a fresh replication before making a final claim.
+
+| Model | Pooled dosage RMSE | Ratio to expanded Beagle |
+|---|---:|---:|
+| Stock Beagle, short search | 0.152232 | 1.00000 |
+| Conserving, true | 0.151247 | 0.99353 |
+| Conserving, inferred, same parameters | 0.152774 | 1.00356 |
+| Inferred, separately tuned | 0.152587 | 1.00233 |
+| Grandparent, true | 0.150325 | 0.98747 |
+| Hierarchical, true | 0.150626 | 0.98945 |
+
+The [short search grid](short-training.csv) selected imp-segment 0.1 cM
+at both densities, imp-step 0.001 cM at 25 markers and 0.005 cM at
+100 markers. Changing just the two search lengths reduced Beagle's pooled
+RMSE by 13.11% from the initial grid. Removing clustering alone changed it
+by only 0.09%. Search lengths therefore explain most of the initial gap on
+these 0.25 cM regions. The [local models](expanded-local.csv) are research
+prototypes. Their inferred-tree estimates for grandparent and hierarchy
+both have intervals spanning parity with expanded Beagle.
+
+[Simplifying the rice references](rice-unary.csv) preserved all donor
+genotypes, active state counts and RMSE on the ten development accessions.
+The direct unary remedy seen in simulations does not help these rice ARGs.
+
 
 ## Calibrating upstream tsls
 

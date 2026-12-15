@@ -174,3 +174,15 @@ of superiority. Report uncertainty, per-design and density results,
 and separately calibrated local and sample-only comparisons. The
 existing evaluation simulations have already been examined for model
 contrasts, so describe this as an additional analysis.
+
+## 9. Fresh confirmation after expanding the Beagle grid
+
+To avoid reusing panels that informed the short search sensitivity, take
+30 new independent replicates per design, IDs 40–69 in the existing seed
+schedule. Retain the same pooled primary estimand and paired bootstrap.
+Freeze the upstream true-tree winner (conserving, mismatch 0.0005, rate
+multipliers 1 and 4) and the expanded stock Beagle winners in
+short-training.csv before generating these data. No further tuning on
+these panels. Report both marker densities, the frozen inferred contrast
+and matched tree_nodes, plus secondary grandparent and hierarchy models
+from simulation-settings.csv. Keep the 90 new panels separate.
