@@ -10,6 +10,7 @@ import numpy as np
 import tskit
 
 import human_beagle
+import known_arg
 import smooth
 from run import metrics
 
@@ -25,7 +26,7 @@ class Panel:
 
 def simulate(n, seed, scenario):
     demography = msprime.Demography()
-    if scenario == "growth":
+    if scenario.startswith("growth"):
         demography.add_population(initial_size=1e6, growth_rate=np.log(100) / 200)
         demography.add_population_parameters_change(
             time=200, initial_size=10000, growth_rate=0
@@ -52,7 +53,7 @@ def simulate(n, seed, scenario):
     pos = ref.sites_position.astype(int) + 1
     common = np.flatnonzero(np.minimum(ac[keep], n - ac[keep]) >= 0.05 * n)
     typed = np.zeros(len(pos), bool)
-    stride = 12 if scenario == "growth" else 4
+    stride = 12 if scenario in ("growth", "constant-sparse") else 4
     typed[common[::stride]] = True
     return Panel(ref, pos, donors, typed, targets)
 
@@ -96,11 +97,26 @@ def evaluate(folder, jar, n, seed, scenario):
                 **score(pair, typed, result.gp @ np.arange(3), result.same),
             )
 
+    if n == 128:
+        for mode in ("samples", "uniform", "weighted"):
+            model = known_arg.template(panel, mode)
+            for i, pair in enumerate(panel.targets):
+                pred, same = model.infer(calls[i])
+                yield dict(
+                    n=n,
+                    seed=seed,
+                    target=i,
+                    method=mode,
+                    **score(pair, typed, pred, same),
+                )
+
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
-    parser.add_argument("scenario", choices=["constant", "growth"])
+    parser.add_argument(
+        "scenario", choices=["constant", "growth", "constant-sparse", "growth-dense"]
+    )
     parser.add_argument("n", type=int)
     parser.add_argument("seed", type=int)
     args = parser.parse_args()
