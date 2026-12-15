@@ -510,3 +510,11 @@ ranges from 0.99966 to 0.99998 in these short windows. This contrast
 uses little flanking information and is distinct from full simulation
 imputation. Removing Beagle marker clustering alone gives little change
 in [training error](unclustered-training.csv) at either density.
+
+## All-family rice refinement
+
+On [ten development accessions](local-refine.csv) the best setting in
+each family used mismatch 0.04. Grandparent moves at global rate 0.1 and
+local rate 10 achieved 0.076907 RMSE, versus 0.077183 for global, 0.077196
+for diffusion and 0.077409 for Beagle. The ranking changed with the
+accession set, and these settings were selected on the same calls.
