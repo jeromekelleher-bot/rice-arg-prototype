@@ -245,6 +245,13 @@ two diploids are for screening only. Beagle has the surrounding markers of
 the original benchmark, whereas the prototype sees a truncated interval.
 This and the small query set make the ratios unsuitable for a decision.
 
+All 228 settings completed on both intervals. For these two accessions
+the lowest pooled RMSE was 0.066855 for diffusion, followed by 0.067077
+for grandparent moves, against 0.067546 for global. All four parent,
+GNN, grandparent and diffusion winners used global rate 0.1, local rate
+10 and mismatch probability 0.01. These are boundary choices, and the
+next stage varies the rates and departure policies.
+
 The global and two hierarchy grids initially favour the lowest tested
 global rate and mismatch probability. The normalised hierarchy with local
 rate 0.1 is almost indistinguishable from global at that setting. We retain
