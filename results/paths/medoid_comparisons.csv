@@ -1,0 +1,15 @@
+experiment,reference,mean_delta,lower,upper,lower_count,higher_count
+validate-137-0.1,stock,-4.06,-5.3605,-2.92,39,6
+validate-137-0.1,random,-2.18,-2.96,-1.44,32,7
+validate-284-0.1,stock,-3.42,-5.1,-2.02,38,6
+validate-284-0.1,random,-1.48,-2.32,-0.68,31,12
+validate-42-0.1,stock,-4.86,-6.66,-3.28,37,4
+validate-42-0.1,random,-2.34,-3.42,-1.4,33,6
+validate-517-0.05,stock,-2.4,-3.46,-1.48,34,6
+validate-517-0.05,random,-0.96,-1.56,-0.38,27,8
+validate-729-0.2,stock,-8.22,-11.4,-5.48,44,4
+validate-729-0.2,random,-2.52,-3.74,-1.32,31,10
+validate-774-0.1-chr3-left-t34,stock,-2.34,-3.68,-1.16,30,14
+validate-774-0.1-chr3-left-t34,random,-0.8,-1.78,0.08,23,17
+validate-774-0.1-chr3-right-t30,stock,-3.34,-4.8,-2.08,34,7
+validate-774-0.1-chr3-right-t30,random,-1.22,-2.0,-0.46,30,14

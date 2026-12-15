@@ -1,0 +1,16 @@
+age,relationship,change,calls
+older,ancestor,gain,1
+older,ancestor,loss,1
+older,ancestor,same,1077
+older,other,gain,109
+older,other,loss,47
+older,other,same,47948
+same,other,gain,102
+same,other,loss,61
+same,other,same,88992
+younger,descendant,gain,28
+younger,descendant,loss,17
+younger,descendant,same,207333
+younger,other,gain,128
+younger,other,loss,116
+younger,other,same,94886
