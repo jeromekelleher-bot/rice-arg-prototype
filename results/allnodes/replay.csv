@@ -1,0 +1,15 @@
+interval,setting,cpu_s,max_abs_sse_change
+pilot,gnn-0.1-30-0.04-global,36.678560888999996,0.0
+pilot,parent-0.1-30-0.04-global,37.159789386,0.0
+pilot,diffusion-3-1-0.04-global,41.729765801,0.0
+pilot,grand-0.2-5-0.04-global,32.954943336,0.0
+pilot,global-3-0-0.04-global,3.742139597000005,0.0
+pilot,hierarchy-3-1-0.04-global,3.667195989999982,0.0
+pilot,raw_hierarchy-0.1-0.1-0.04-loss,3.7102496379999934,0.0
+distal,gnn-0.1-30-0.04-global,57.83198800700001,0.0
+distal,parent-0.1-30-0.04-global,56.260119653000004,0.0
+distal,diffusion-3-1-0.04-global,58.28367928900002,0.0
+distal,grand-0.2-5-0.04-global,47.93992285400003,0.0
+distal,global-3-0-0.04-global,4.984095091999961,0.0
+distal,hierarchy-3-1-0.04-global,4.945501641000021,0.0
+distal,raw_hierarchy-0.1-0.1-0.04-loss,4.915231026000015,0.0

@@ -40,12 +40,12 @@ struct Solver {
       allele, depth;
   std::vector<uint64_t> bits;
   Vec den, diag;
-  Array tmp, sub, step, sum, acc;
+  Array sub, step, sum;
   double rate = 0, mean_degree = 0;
-  explicit Solver(Input input)
+  explicit Solver(Input input, bool tiled = false)
       : z(input), n(z.nodes), par(n, -1), degree(n), count(n), anchor(n),
         mark(n), allele(n), depth(n), bits((n + 63) / 64), den(n), diag(n),
-        tmp(n), sub(n), step(n), sum(n), acc(n) {}
+        sub(tiled ? 0 : n), step(tiled ? 0 : n), sum(tiled ? 0 : n) {}
   bool eligible(int u) const { return !z.samples || z.is_sample[u]; }
   bool live(int u) const { return degree[u] || par[u] >= 0; }
   void list() {

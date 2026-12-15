@@ -555,3 +555,18 @@ The primary decision uses original transfer arms together. For rematching
 compare just the two corresponding original arms. Scores by population
 use the five-cluster projection from the opposite chromosome. Costs are
 per-batch CPU totals excluding setup, with process high-water memory.
+
+## Replay memory
+
+For T tiles use the smallest K with K(K+1)/2 ≥ T. Save the forward
+message at the start of blocks of K, K−1, … tiles. During backward
+replay each block can overwrite every later block's slot. This uses
+about √(2T) snapshots instead of 2√T. A snapshot stores only active
+nodes. The compressed solver also skips unused full-node scratch arrays.
+The statistical model and number of passes stay the same.
+
+The [replay check](replay.csv) compared the first eight haplotypes for
+all seven settings in both 10K windows against batches saved before the
+memory change. All stored float32 dosages and double-precision sums of
+squared errors matched exactly. Run `an_replay.py` with the original
+development cache to reproduce the cross-version comparison.

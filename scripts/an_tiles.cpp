@@ -10,7 +10,10 @@ struct Tiles : Solver {
   bool site_based = false;
   V pending = {};
   double contraction = 1.;
-  explicit Tiles(Input input) : Solver(input), group(n, -1), residual(n) {}
+  explicit Tiles(Input input) : Solver(input, true), group(n, -1), residual(n) {
+    if (!siblings() && input.model != CONSERVING)
+      sub.resize(n);
+  }
 
   // Update just changed edges. Materialise the active list only at tile ends.
   void edges(int k, bool right) {
@@ -95,6 +98,8 @@ struct Tiles : Solver {
     size.resize(m);
     labels.resize(m);
     pool.resize(m);
+    if (siblings())
+      sum.resize(m);
     top.resize(m);
     clock.resize(m);
     survival.assign(m, siblings() ? 0. : 1.);
@@ -573,9 +578,16 @@ struct Tiles : Solver {
       if ((k - cuts.back() >= z.block && (!site_based || z.site[k] >= 0)) ||
           observed(z.site[k]) || k == z.events - 1)
         cuts.push_back(k);
-    int nt = int(cuts.size()) - 1,
-        span = std::max(1, int(std::ceil(std::sqrt(nt))));
-    std::vector<Array> check((nt + span - 1) / span), replay(span);
+    // One forward pass creates one snapshot per block. In reverse order
+    // a block can reuse every later snapshot for replay. With K slots the
+    // successive blocks hold K, K-1, ..., 1 tiles, at most K(K+1)/2 total.
+    int nt = int(cuts.size()) - 1, slots = 0;
+    while (int64_t(slots) * (slots + 1) / 2 < nt)
+      slots++;
+    std::vector<Array> check(slots);
+    Ids starts{0};
+    for (int length = slots; starts.back() < nt; length--)
+      starts.push_back(std::min(nt, starts.back() + length));
     Array f(n), b(n);
     move(0);
     for (int u : active)
@@ -585,14 +597,17 @@ struct Tiles : Solver {
       emission(f, z.site[0]);
       rescale(f);
     }
-    for (int t = 0; t < nt; t++) {
-      if (t % span == 0)
-        save(f, check[t / span]);
-      if (t + 1 < nt)
-        tile(cuts[t], cuts[t + 1], f, nullptr);
+    size_t max_active = 0;
+    for (int block = 0; block + 1 < int(starts.size()); block++) {
+      save(f, check[block]);
+      for (int t = starts[block]; t < starts[block + 1]; t++) {
+        max_active = std::max(max_active, active.size());
+        if (t + 1 < nt)
+          tile(cuts[t], cuts[t + 1], f, nullptr);
+      }
     }
-    for (int block = int(check.size()) - 1; block >= 0; block--) {
-      int lo = block * span, hi = std::min(nt, lo + span);
+    for (int block = int(starts.size()) - 2; block >= 0; block--) {
+      int lo = starts[block], hi = starts[block + 1];
       move(cuts[lo]);
       auto read = [&](const Array &a) {
         for (size_t i = 0; i < active.size(); i++)
@@ -600,7 +615,12 @@ struct Tiles : Solver {
       };
       read(check[block]);
       for (int t = lo; t < hi; t++) {
-        save(f, replay[t - lo]);
+        if (t > lo) {
+          auto &slot = check[block + t - lo];
+          // Avoid geometric capacity growth as marginal trees change size.
+          slot.reserve(max_active);
+          save(f, slot);
+        }
         if (t + 1 < hi)
           tile(cuts[t], cuts[t + 1], f, nullptr);
       }
@@ -608,7 +628,7 @@ struct Tiles : Solver {
         if (t == nt - 1)
           std::fill(b.begin(), b.end(), V{} + 1.);
         move(cuts[t]);
-        read(replay[t - lo]);
+        read(check[block + t - lo]);
         tile(cuts[t], cuts[t + 1], f, &b);
       }
     }
