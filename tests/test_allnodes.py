@@ -11,6 +11,8 @@ import tskit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import an_kernel
+import an_pair_report
+import an_pairs
 import an_reference as ref
 
 
@@ -83,3 +85,22 @@ class TestAllNodes:
         np.testing.assert_allclose(
             ref.smooth(*args), ref.smooth(*args, enumerate_paths=True), atol=1e-10
         )
+
+
+class TestSimulation:
+    def test_descendant_mean(self, tiny):
+        # At position 1 donor 3 joins 0 and 2 at time 2, then 7 at time 3.
+        values = an_pairs.proximity(tiny, tiny, [0], [3], tiny.samples())
+        np.testing.assert_allclose(
+            values[0, [0, 2, 3, 7, 4, 1, 5], 0], [2, 2, 0, 3, 2, 4 / 3, 7 / 4]
+        )
+
+    def test_pooled_bootstrap(self):
+        rows = np.array([[1, 1, 2, 10], [3, 12, 24, 20]])
+        point, draws, hap, time = an_pair_report.estimate(
+            rows, np.array([[0, 0], [1, 1], [0, 1]])
+        )
+        np.testing.assert_allclose(
+            [point, hap, time], [np.sqrt(13 / 4), np.sqrt(13 / 4), 15]
+        )
+        np.testing.assert_allclose(draws, [1, 2, point])

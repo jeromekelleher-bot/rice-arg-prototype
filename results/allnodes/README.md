@@ -42,4 +42,25 @@ uv run --no-project --python work/gap/sim/bin/python python scripts/an_simulate.
 ```
 
 The simulation generator produced 40 paired true and inferred reference
-genealogies for each of three demographic designs. Scoring is pending.
+genealogies for each of three demographic designs. The fixed-rate comparison uses replicates 10 through 39.
+
+## Paired simulation design
+
+Run `an_pairs.py` and then `an_pair_report.py` with the same environment as
+the benchmark. The report includes only complete sets of 30 evaluation
+replicates. Each pair shares donor haplotypes, held-out queries and typed
+markers. We use 25 or 100 common markers, mismatch probability 0.01 and
+distance 4Ne r / 128 per bp with Ne = 10,000 and r = 1e-8. Global copying
+uses multiplier 1. Local models use global and local multipliers of 0.5
+each. These fixed coefficients yield different effective switch rates.
+Departing nodes redistribute globally. Sample-only runs keep the same
+trees and restrict the copying states to leaves.
+
+The primary simulation score combines adjacent phased haplotypes into
+dosages. Haploid RMSE uses each phase individually. Each ratio divides
+pooled dosage RMSE as named in the contrast. Pointwise percentile intervals
+resample paired replicates 10,000 times. At ten evenly spaced hidden site
+indices per replicate, we also compute posterior mean time to the common
+ancestor with the query in the full simulation, in generations. An internal
+donor contributes the average over its descendant reference haplotypes.
+This diagnostic measures descendant relatedness, not the age of the donor.
