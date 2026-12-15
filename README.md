@@ -1,5 +1,7 @@
 # Rice ARG prototype
 
+See [simulated truth benchmarks](diploid/KNOWN.md) for joint imputation and phasing against Beagle.
+
 See [adaptive diploid inference on changing ARGs](diploid/ADAPTIVE.md) for all-node compression measurements and error checks.
 
 See [tree-compressed diploid inference](diploid/TREE.md) for joint phasing and imputation on a full rice chromosome arm.
