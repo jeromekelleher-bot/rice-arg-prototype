@@ -144,3 +144,33 @@ rice results, reproducible commands and a tsls design recommendation. Keep #43
 as a frozen reference, exclude #42 and treat #44 independently. Defer production
 tsls changes until the statistical and computational questions are resolved.
 Record results, incomplete experiments and any deviations separately from this plan.
+
+## 8. Additional success criterion agreed during execution
+
+An all-node ARG model that beats phased Beagle in simulations succeeds
+even if rice accuracy is poorer. Separate the true-tree test from the
+cost of inferring the trees and retain the original rice benchmark as a
+distinct practical target. No Beagle simulation scores were available
+when defining the comparison below.
+
+Use the same 30 training and 90 held-out replicate panels and both
+marker masks above. Tune stock Beagle 5.5 and upstream tsls on the 30
+training replicates only. For each density pool training squared error
+over all 12 target diploids and all three designs. Freeze one Beagle
+setting and one upstream ARG setting per density. Include stock Beagle
+defaults, the generating Ne, alternative Ne, error rates and cluster
+sizes. Use the true map and phased targets. Report the default separately.
+Compare upstream tree_nodes and conserving with matched rate and error
+grids. Check all_nodes using its exact matched-odds transformation.
+Apply the true-tree winner unchanged to inferred trees and also report
+a separately calibrated inferred-tree fit.
+
+The primary contrast is the training-selected upstream model on true
+trees divided by training-selected Beagle. Pool hidden dosage squared
+errors across both densities and all three designs. Resample replicates
+within designs 10,000 times, preserving masks and methods as pairs.
+A ratio below one is better and an upper 95% bound below one is evidence
+of superiority. Report uncertainty, per-design and density results,
+and separately calibrated local and sample-only comparisons. The
+existing evaluation simulations have already been examined for model
+contrasts, so describe this as an additional analysis.
