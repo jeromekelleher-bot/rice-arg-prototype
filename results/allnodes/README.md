@@ -48,6 +48,22 @@ models. They cannot establish a causal explanation for rice.
 Run `an_confirm.py` after the simulation generator, calibration and short
 search steps below. Keep this cohort separate from the exploratory panels.
 
+### Sensitivity to panels and bootstrap sampling
+
+Run `uv run --no-project --with numpy python scripts/an_robustness.py` from
+the repository root using only the published paired errors. An independent
+[million-draw bootstrap](robustness.csv) gives a primary interval of
+0.99088–0.99982. Dropping each panel in turn yields point estimates from
+0.99424 to 0.99583. The small margin survives these checks.
+
+Relative to the frozen upstream conserving model, grandparent moves lower
+RMSE by 0.67% on true trees and 0.53% on inferred trees. The corresponding
+hierarchy gains are 0.49% and 0.27%. These secondary contrasts compare
+complete fitted models, including different rate settings. The inferred
+local fits used inferred-tree training data. Their comparison here uses
+the upstream setting selected on true trees. The pointwise intervals
+do not adjust for model selection across these secondary comparisons.
+
 ## Direct comparison with short-panel Beagle tuning
 
 **Upstream conserving beats stock Beagle on true trees in the expanded
