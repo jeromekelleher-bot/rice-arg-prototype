@@ -1,6 +1,8 @@
 """Is the dense growth advantage retained when we infer the donor ARG?"""
 
+import argparse
 import csv
+from pathlib import Path
 import warnings
 
 import numpy as np
@@ -12,8 +14,7 @@ from joint_beagle import out
 from joint_model import Joint
 
 
-def evaluate(seed):
-    n = 128
+def evaluate(seed, n=128):
     panel = known.simulate(n, seed, "growth-dense")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", DeprecationWarning)
@@ -21,6 +22,10 @@ def evaluate(seed):
         ts = tsinfer.infer(data, recombination_rate=1e-8)
     np.testing.assert_array_equal(ts.sites_position, panel.ref.sites_position)
     np.testing.assert_array_equal(ts.genotype_matrix(), panel.donors)
+    cache = Path("work/joint/breakpoints")
+    cache.mkdir(parents=True, exist_ok=True)
+    ts.dump(cache / f"{n}-{seed}.trees")
+    print(seed, ts.num_sites, ts.num_trees, ts.num_nodes, flush=True)
     idx = tsls.Index(ts, alleles=["0", "1"])
     engine = Joint(ts, lambda x: x * 4e-4 / n, 4)
     for mask, stride, g in [("sparse", 3, 0.5), ("dense", 1, 2)]:
@@ -42,12 +47,16 @@ def evaluate(seed):
 
 
 if __name__ == "__main__":
-    with (out / "growth-inferred.csv").open("w") as f:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--donors", type=int, choices=[128, 2048], default=128)
+    n = parser.parse_args().donors
+    name = "growth-inferred.csv" if n == 128 else "growth-inferred-large.csv"
+    with (out / name).open("w") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(
             "donors seed mask target method typed hidden links switches rmse r2".split()
         )
         for seed in range(201, 207):
-            writer.writerows(evaluate(seed))
+            writer.writerows(evaluate(seed, n))
             f.flush()
             print(seed, flush=True)

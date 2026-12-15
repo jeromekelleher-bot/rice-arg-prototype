@@ -140,8 +140,14 @@ sparse). See the [paired inferred results](results/joint/growth-inferred.csv).
 **Recommendation.** Keep both donor choices in the evaluation. The
 subtree clocks can help with either. Ancestral eligibility looks
 especially promising for dense growth panels with known genealogy.
-The 2,048-donor growth results use true trees only. The inferred
-128-donor results caution against extrapolating to real panels.
+The [2,048-donor inferred comparison](results/joint/growth-inferred-large.csv)
+also shows why a true-tree gain need not transfer. With tsinfer 0.5.0,
+dense RMSE was .03375 for all nodes vs .03346 for samples, with 10
+vs 11 switches. The all-node advantage reversed in aggregate and
+only three of six panels favoured all nodes. Sparse RMSE was .05640
+vs .05749 (28 vs 32 switches), with four panels favouring all nodes.
+Both choices beat transferred Beagle on pooled dosage at each density.
+The sparse advantage was sensitive to seed 205.
 
 ## Runtime and compression on rice
 
@@ -223,6 +229,7 @@ uv run --with scipy python scripts/joint_adaptive.py
 uv run --with scipy python scripts/joint_ablation.py --adaptive
 uv run --with scipy python scripts/joint_growth_tips.py
 uv run --python work/gap/sim/bin/python --with scipy python scripts/joint_growth_inferred.py
+uv run --python work/gap/sim/bin/python --with scipy python scripts/joint_growth_inferred.py --donors 2048
 uv run --with scipy python scripts/joint_summary.py
 ```
 

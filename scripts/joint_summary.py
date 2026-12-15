@@ -21,7 +21,13 @@ def total(rows, k):
 
 def growth():
     for key, rows in groups(
-        ["growth", "transfer", "growth-tips", "growth-inferred"],
+        [
+            "growth",
+            "transfer",
+            "growth-tips",
+            "growth-inferred",
+            "growth-inferred-large",
+        ],
         ["donors", "mask", "method"],
     ).items():
         assert len(rows) == 48

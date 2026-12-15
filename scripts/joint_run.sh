@@ -41,6 +41,7 @@ experiment growth
 experiment transfer
 experiment growth_tips
 uv run --python "$SIM_PYTHON" --with scipy python scripts/joint_growth_inferred.py
+uv run --python "$SIM_PYTHON" --with scipy python scripts/joint_growth_inferred.py --donors 2048
 experiment summary
 if [[ "${1:-}" == "--rice" ]]; then
     experiment rice distal 2000 4 hierarchy 3 5
