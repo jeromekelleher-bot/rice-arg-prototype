@@ -79,3 +79,16 @@ This experiment implicates the inferred representation under fixed rates.
 Tree inference changes ancestral alleles, node lifetimes and state counts
 along with topology. The comparison cannot isolate those effects individually
 or establish which explains the rice gap.
+
+## Held-out accessions for upstream tsls
+
+On [40 held-out accessions](validation.csv) the frozen conserving setting
+gave 0.080165 RMSE versus 0.078771 for Beagle across 7,796,560 calls.
+The ratio of 1.0177 (95% interval 1.0005–1.0371) spans 1.01, so the
+pooled result is inconclusive. The pilot missed the margin at 1.0396
+(1.0260–1.0570). The distal interval was inconclusive at 1.0041
+(0.9811–1.0294). These are pointwise intervals for one frozen upstream
+model using 10,000 paired accession resamples with both intervals kept
+together. The intervals are conditional on these two development regions.
+Independent chromosome transfer and comparison to genealogical models
+are still pending.
