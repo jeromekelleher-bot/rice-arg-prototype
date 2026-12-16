@@ -208,3 +208,46 @@ The [array comparisons](differences.csv) retain maxima, 99th percentiles
 and worst site or link index. The log likelihood is scalar. The updated
 build passed the development simulation checks on all 864 paired rows
 and reproduced the frozen controls.
+
+## Whole-arm feasibility decision before launch
+
+**Proceed with four workers, one index at a time, conserving rank two.**
+Use the uninstrumented e0e8f8e build for all arms. The measured trials
+include target 3 (2,380–4,017 typed heterozygotes), target 5 (2–12),
+and targets 0 and 2. All four workers were resident simultaneously.
+The following times include scoring and writing compact JSON output.
+Setup includes SHA-256 verification, input reads and index construction.
+Raw trial headers include the actual typed heterozygote counts of all
+50 accessions and peak active donor counts.
+
+| Arm | Setup s | Four solves s | Process peak GiB | Forecast s | Conservative s |
+|---|---:|---:|---:|---:|---:|
+| [2 left](chr2-left-t24-trial.json) | 20.7 | 274.5 | 7.07 | 3,359 | 4,666 |
+| [2 right](chr2-right-t40-trial.json) | 39.7 | 463.7 | 11.11 | 5,931 | 7,888 |
+| [3 left](chr3-left-t34-trial.json) | 28.7 | 375.2 | 8.90 | 4,806 | 6,379 |
+| [3 right](chr3-right-t30-trial.json) | 27.4 | 342.2 | 8.20 | 4,345 | 5,819 |
+
+The [forecast](forecast.json) is **5.12 hours elapsed and 19.06 CPU
+hours**, with a conservative case of 6.88 elapsed and 25.64 CPU hours.
+For each arm we charge setup once, then the actual concurrent batch.
+For subsequent targets interpolate between the mean ordinary target
+and the stress target by heterozygote count, clipping at both ends.
+Dispatch each to the earliest available of four workers, retaining the
+measured overhead. This uses concurrent task times. The conservative
+case rounds up to 13 complete batches with 30% added to setup and
+the slowest batch time. This allowance is a sensitivity scenario.
+Other jobs during the trials could increase the measured times.
+
+The largest peak leaves 4.14 GiB of physical RAM for the OS and other
+processes. Limit the first batch to the smaller of 120% of measured
+memory and 13 GiB, and pause if the first batch exceeds the conservative
+time. This is feasible within one day on this VM, including the margin.
+No other large jobs should run alongside validation.
+
+Generate the forecast with `scripts/dip48_cohort.py forecast` after
+saving the four trial logs under work/dip48 (trial2r.log, trial3r.log,
+trialchr2-left-t24.log and trialchr3-left-t34.log). The trial commands
+use `--rank 2 --workers 4 --targets 3 5 0 2` on each original arm.
+Run `bash scripts/dip48_validate.sh` for fresh validation. Add --resume
+only after interruption. The report checks all 200 target-arm identities,
+the totals of hidden calls and links and the frequency-bin sums.
