@@ -1,5 +1,7 @@
 # Rice ARG prototype
 
+See the [experiment summary](SUMMARY.md) for the main results, limitations and current direction.
+
 See [terminal mutation inheritance](diploid/TERMINAL.md) for singleton placement and dosage calibration.
 
 See [where inference loses accuracy](diploid/INFERENCE.md) for topology, unary ancestry and phase diagnostics.
