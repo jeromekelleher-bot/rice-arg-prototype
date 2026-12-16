@@ -13,7 +13,7 @@ import known
 
 
 def evaluate(job):
-    growth, n, seed = job
+    growth, n, seed, tiled = job
     a = known.simulate(n, seed, "growth-dense" if growth else "constant")
     trees = {"true": a.ref}
     if growth and seed >= 201:
@@ -23,7 +23,9 @@ def evaluate(job):
     for src, ts in trees.items():
         np.testing.assert_array_equal(ts.sites_position, a.ref.sites_position)
         np.testing.assert_array_equal(ts.genotype_matrix(), a.donors)
-        alg = tsls.Diploid(tsls.Index(ts, alleles=["0", "1"]), model="conserving")
+        index = tsls.Index(ts, alleles=["0", "1"])
+        if not tiled:
+            alg = tsls.Diploid(index, model="conserving")
         for mask, stride, rate in [("sparse", 3, 1), ("dense", 1, 4)]:
             if seed < 200 and n == 128 and stride == 1:
                 continue
@@ -42,7 +44,18 @@ def evaluate(job):
                     ("conserving", None),
                 ]:
                     tic = time.process_time()
-                    if f is None:
+                    if tiled:
+                        p = tsls.diploid(
+                            index,
+                            calls,
+                            h,
+                            0.0005,
+                            model="conserving" if f is None else "hierarchy",
+                            local_fraction=f,
+                            rank=4,
+                            block_size=96,
+                        )
+                    elif f is None:
                         p = alg.run(calls, rho, 0.0005)
                     else:
                         p = alg.run_map(calls, x, h, 0.0005, local_fraction=f)
@@ -76,6 +89,14 @@ if __name__ == "__main__":
         + list(product([False, True], [2048], range(101, 107)))
         + list(product([True], [128], range(101, 107)))
     )
+    tiled = "--tiles" in sys.argv
+    if tiled:
+        jobs = [job for job in jobs if job[1] == 2048]
+    if "--small" in sys.argv:
+        jobs = [job for job in jobs if job[1] == 128]
+    if "--audit" in sys.argv:
+        jobs = [job for job in jobs if job[1] == 2048 and job[2] in [201, 202]]
+    jobs = [(*job, tiled) for job in jobs]
     with (
         Path(sys.argv[1]).open("x") as stream,
         ProcessPoolExecutor(int(sys.argv[2])) as pool,

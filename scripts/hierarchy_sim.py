@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import tskit
 import tsls
-from joint_beagle import ab, designs, out, panel, run
+from joint_beagle import ab, designs, out, panel, run, settings
 from joint_eval import score
 from joint_model import Joint
 
@@ -29,6 +29,28 @@ def check(a, design, i):
         np.testing.assert_array_equal(
             ts.genotype_matrix(alleles=("0", "1")), G[:, data["donors"]]
         )
+
+    seed = (
+        50000 + 1000 * designs.index(design) + i
+        if i >= 70
+        else 1000 + 100 * designs.index(design) + i
+    )
+    common = np.flatnonzero(abs(G[:, data["donors"]].mean(axis=1) - 0.5) < 0.4)
+    np.testing.assert_array_equal(
+        a.markers, np.random.default_rng(seed).choice(common, 100, replace=False)
+    )
+    for n in ab.densities:
+        path = a.directory / "beagle" / f"gt{n}.vcf"
+        rows = [
+            line.split()
+            for line in path.read_text().splitlines()
+            if not line.startswith("#")
+        ]
+        keep = np.sort(a.markers[:n])
+        np.testing.assert_array_equal([int(row[1]) for row in rows], a.positions[keep])
+        codes = ["0/0", "0/1", "1/1"]
+        calls = np.array([[codes.index(v) for v in row[9:]] for row in rows])
+        np.testing.assert_array_equal(calls.T, (a.y[::2] + a.y[1::2])[:, keep])
 
 
 def evaluate(job):
@@ -99,12 +121,20 @@ def evaluate(job):
                 ("default", 0),
                 ("tuned", json.loads((out / "beagle.json").read_text())[str(n)][0]),
             ]:
+                job_name = "-".join(map(str, (n, *settings[k])))
+                folder = a.directory / "beagle"
+                np.testing.assert_array_equal(
+                    ab.read_predictions(folder / (job_name + ".vcf.gz"), a, n),
+                    np.load(folder / (job_name + ".npz"))["dosage"],
+                )
                 for _, _, t, *metrics in run(a, n, k):
                     rows.append([n, "shared", name, t, *metrics, *([""] * 6)])
         for n, src, name, g, l, mu, t, *metrics in csv.reader(
             (a.directory / "confirm.csv").open()
         ):
             if name == "samples":
+                fit = json.loads((out / "fit.json").read_text())[n]
+                assert [name, float(g), float(l), float(mu)] in fit
                 rows.append([n, "shared", name, t, *metrics, *([""] * 5)])
         assert len(rows) == 216
     return [[design, i, *row] for row in rows]
