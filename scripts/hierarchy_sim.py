@@ -129,12 +129,12 @@ def evaluate(job):
                 )
                 for _, _, t, *metrics in run(a, n, k):
                     rows.append([n, "shared", name, t, *metrics, *([""] * 6)])
-        for n, src, name, g, l, mu, t, *metrics in csv.reader(
+        for n, src, name, g, local, mu, t, *metrics in csv.reader(
             (a.directory / "confirm.csv").open()
         ):
             if name == "samples":
                 fit = json.loads((out / "fit.json").read_text())[n]
-                assert [name, float(g), float(l), float(mu)] in fit
+                assert [name, float(g), float(local), float(mu)] in fit
                 rows.append([n, "shared", name, t, *metrics, *([""] * 5)])
         assert len(rows) == 216
     return [[design, i, *row] for row in rows]
