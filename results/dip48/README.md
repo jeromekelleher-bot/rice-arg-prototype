@@ -125,3 +125,49 @@ script saves only scores under a key including the original tree, typed
 mask, allele encoding, calls, rates, rank and binary. Use --resume
 to reuse complete scores with a matching key. No individual genotypes
 or trees are stored in this repository.
+
+## Locality and snapshot experiments
+
+The [instrumented counts](counters.txt) on the pilot at e0e8f8e's
+predecessor c48e6b3 include 486,565 edge visits across all passes,
+2,085,386 derived donors visited at 1,904 sparse sites, 287,214,052
+bytes of row and ID copies and 2,003,798 of 2,215,274 saved rows
+identical to a parent. Rows after the header are stage, operation, CPU
+seconds and cumulative active population at function exits. Stages are
+forward, replay and reverse, numbered from zero. Operation numbers
+follow dip48_profile.sh. Use the clean builds for elapsed time.
+
+* **Initial row order.** The active list begins in node order, so
+  persistent sample rows remain adjacent after swaps involving other
+  donors. This costs a single scan of node IDs per query. In six calls
+  per variant on the 2,000-site pilot the median process CPU seconds
+  dropped from 0.562 to 0.401 at rank two and 1.155 to 0.697 at rank
+  four. The distal medians fell from 0.474 to 0.378 and 0.801 to 0.549.
+  Retained in e0e8f8e. Compare ce8bac0 with e0e8f8e to reproduce.
+* **Parent deviations.** Apply scripts/dip48_parent.patch to e0e8f8e in
+  a disposable worktree. The prototype copies only differing values into
+  each slot and flags inherited node IDs. Restore explicit rows first,
+  then follow parents to a materialised row. The slots keep their virtual
+  capacity. On the 10k pilot target 3 rank two, median peak RSS fell
+  from 139 to 121 MiB. Median CPU rose from 1.048 to 1.280 seconds.
+  Both gave a maximum genotype difference of 5.65e-13 or less from
+  upstream. The active-row implementation fits the VM and is faster.
+
+The [individual trials](experiments.csv) are low-priority processes
+during concurrent arm work, with noisy CPU and cache availability.
+They use alternating order (AB, BA, AB). They are separate from clean
+paired runs. The [first chromosome 3 right trial](early3r.jsonl) used
+two workers and [chromosome 2 right](early2r.jsonl) used four. Both
+preceded the row-order change. peak_kib and rss are process high-water
+marks in KiB including all resident workers.
+
+Both direct inferred transfer inputs report tsinfer 0.5.0 with
+from-tree-sequence followed by infer in provenance. The 128-donor
+input was rebuilt with hierarchy_infer.py. The 2,048-donor file was
+the original 2048-201.trees. The full index and independent solver
+workspaces share no mutable per-query frames. A worker's computed
+values and pair products depend on its own observed counts, rates
+and rank. Retaining a dense product matrix per node would require
+64 doubles per node at rank four (about 808 MiB for chromosome 2
+right per worker), before storing factors or checkpoints. The bounded
+approach keeps one pair cache per worker.
