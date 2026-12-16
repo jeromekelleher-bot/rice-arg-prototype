@@ -12,9 +12,9 @@ from pathlib import Path
 
 import _tsls
 import numpy as np
-import tsls
 import tskit
-from inheritance_panel import arms, root, base, weights
+import tsls
+from inheritance_panel import arms, base, root, weights
 
 
 def rss():
@@ -42,6 +42,7 @@ def run(args):
     rev = subprocess.check_output(
         ["git", "-C", build.parent, "rev-parse", "HEAD"], text=True
     ).strip()
+    digest.update(Path(__file__).read_bytes())
     digest.update(tree.encode())
     digest.update(build.read_bytes())
     digest.update(Path(tsls.matching.__file__).read_bytes())
@@ -58,8 +59,15 @@ def run(args):
     ).T
     h = np.interp(pos, bp, g) * (3 * 0.04 * 3e6 / 37870)
     rho = -np.expm1(-np.diff(h, prepend=h[0]))
-    for x in [rho, typed, y, observed, alleles]:
+    freq = np.load(weights / arm / "index.npz")
+    assert int(freq["n"]) == 37870
+    maf = np.diff(freq["offsets"])[~typed] / 37870
+    bins = np.searchsorted([0.01, 0.05], maf, side="right")
+    for x in [rho, typed, y, observed, alleles, bins]:
         digest.update(x.tobytes())
+    for name in ("beagle-dosage.npy", "beagle-phase.npy"):
+        with (root / arm / name).open("rb") as stream:
+            digest.update(hashlib.file_digest(stream, "sha256").digest())
     key = digest.hexdigest()
     directory = Path("work/dip48") / key
     directory.mkdir(exist_ok=True, parents=True)
@@ -83,6 +91,8 @@ def run(args):
         nodes=ts.num_nodes,
         edges=ts.num_edges,
         typed=int(typed.sum()),
+        counts=np.bincount(bins, minlength=3).tolist(),
+        max_active=int(idx.num_tree_nodes.max()),
         hets=(y[:, typed] == 1).sum(axis=1).tolist(),
         rss=rss(),
     )
@@ -108,32 +118,51 @@ def run(args):
         )
         assert np.isfinite(p.log_likelihood) and np.isfinite(p.same_phase).all()
 
+        tie = abs(p.same_phase - 0.5) <= 1e-10
+
         def score(dose, link):
             err = dose[~typed] - y[t, ~typed]
-            return dict(
-                sse=float(err @ err), switches=int(((link >= 0.5) != same).sum())
-            )
+            return {
+                "sse": float(err @ err),
+                "by_maf": np.bincount(bins, weights=err * err, minlength=3).tolist(),
+                "switches": int(((link >= 0.5) != same).sum()),
+                "away": int((((link >= 0.5) != same) & ~tie).sum()),
+            }
 
-        record = dict(
-            target=t,
-            hidden=int((~typed).sum()),
-            links=len(same),
-            tsls=score(p.dosage, p.same_phase),
-            beagle=score(beagle[t].astype(float), np.diff(phase[t, het]) == 0),
-            ties=int((abs(p.same_phase - 0.5) <= 1e-10).sum()),
-            brier=float(np.square(same - p.same_phase).sum()),
-            setup=before - start,
-            inference=end - before,
-            cpu=time.thread_time() - thread,
-        )
+        record = {
+            "target": t,
+            "hidden": int((~typed).sum()),
+            "links": len(same),
+            "tsls": score(p.dosage, p.same_phase),
+            "beagle": score(beagle[t].astype(float), np.diff(phase[t, het]) == 0),
+            "ties": int(tie.sum()),
+            "brier": float(np.square(same - p.same_phase).sum()),
+            "setup": before - start,
+            "inference": end - before,
+            "cpu": time.thread_time() - thread,
+        }
         tmp = result.with_suffix(".tmp")
         tmp.write_text(json.dumps(record))
         tmp.replace(result)
         return dict(record, wall=time.perf_counter() - start)
 
     with ThreadPoolExecutor(args.workers) as pool:
-        for fut in as_completed([pool.submit(solve, t) for t in args.targets]):
-            report(**fut.result(), elapsed=time.perf_counter() - tic, rss=rss())
+        targets = args.targets
+        if args.forecast is not None:
+            targets = [3, 5, 0, 2] + [t for t in range(50) if t not in (3, 5, 0, 2)]
+            forecast = json.loads(args.forecast.read_text())[arm]
+            assert forecast["workers"] == args.workers and forecast["rank"] == args.rank
+        first = targets[: args.workers]
+        for batch in (first, targets[args.workers :]):
+            for fut in as_completed([pool.submit(solve, t) for t in batch]):
+                report(**fut.result(), elapsed=time.perf_counter() - tic, rss=rss())
+            if batch is first and args.forecast is not None:
+                seconds = time.perf_counter() - ready
+                report(first_batch=seconds, forecast=forecast["batch"], rss=rss())
+                if seconds > forecast["upper_batch"] or rss() > forecast["max_kib"]:
+                    raise RuntimeError(
+                        "Reassess throughput or memory before continuing"
+                    )
     report(total=time.perf_counter() - tic, cpu=time.process_time() - cpu, rss=rss())
 
 
@@ -144,4 +173,9 @@ if __name__ == "__main__":
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--targets", type=int, nargs="+", default=[3, 5])
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--forecast",
+        type=Path,
+        help="Run all targets with first-batch checks against this forecast",
+    )
     run(parser.parse_args())

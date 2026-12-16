@@ -9,9 +9,9 @@ import time
 from pathlib import Path
 
 import _tsls
+import an_data
 import numpy as np
 import tsls
-import an_data
 
 cache = Path("work/dip48")
 baseline = "78b95a0"
@@ -58,19 +58,19 @@ def run(args):
     ready = time.perf_counter()
     print(
         json.dumps(
-            dict(
-                rev=rev,
-                python=tsls.__file__,
-                extension=_tsls.__file__,
-                panel=args.panel,
-                sites=a.ts.num_sites,
-                nodes=a.ts.num_nodes,
-                edges=a.ts.num_edges,
-                mutations=a.ts.num_mutations,
-                typed=int(a.typed.sum()),
-                load=loaded - start,
-                index=ready - loaded,
-            )
+            {
+                "rev": rev,
+                "python": tsls.__file__,
+                "extension": _tsls.__file__,
+                "panel": args.panel,
+                "sites": a.ts.num_sites,
+                "nodes": a.ts.num_nodes,
+                "edges": a.ts.num_edges,
+                "mutations": a.ts.num_mutations,
+                "typed": int(a.typed.sum()),
+                "load": loaded - start,
+                "index": ready - loaded,
+            }
         ),
         flush=True,
     )
@@ -122,23 +122,25 @@ def run(args):
                     err = p.dosage[~a.typed] - y[~a.typed]
                     print(
                         json.dumps(
-                            dict(
-                                panel=args.panel,
-                                m=len(y),
-                                model=model,
-                                rank=rank,
-                                target=t,
-                                rep=rep,
-                                wall=wall,
-                                cpu=cpu,
-                                rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                                hidden=len(err),
-                                sse=float(err @ err),
-                                links=len(truth),
-                                switches=int(((p.same_phase >= 0.5) != truth).sum()),
-                                brier=float(np.square(p.same_phase - truth).sum()),
-                                delta=delta,
-                            )
+                            {
+                                "panel": args.panel,
+                                "m": len(y),
+                                "model": model,
+                                "rank": rank,
+                                "target": t,
+                                "rep": rep,
+                                "wall": wall,
+                                "cpu": cpu,
+                                "rss": resource.getrusage(
+                                    resource.RUSAGE_SELF
+                                ).ru_maxrss,
+                                "hidden": len(err),
+                                "sse": float(err @ err),
+                                "links": len(truth),
+                                "switches": int(((p.same_phase >= 0.5) != truth).sum()),
+                                "brier": float(np.square(p.same_phase - truth).sum()),
+                                "delta": delta,
+                            }
                         ),
                         flush=True,
                     )

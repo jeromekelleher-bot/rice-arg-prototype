@@ -6,10 +6,11 @@ import sys
 import time
 from itertools import product
 from pathlib import Path
-import numpy as np
-import tsls
-import tskit
+
 import known
+import numpy as np
+import tskit
+import tsls
 
 
 def evaluate(n, growth, seed):
@@ -66,7 +67,21 @@ def evaluate(n, growth, seed):
 if __name__ == "__main__":
     w = csv.writer(sys.stdout, lineterminator="\n")
     w.writerow(
-        "n growth seed source tree mask target typed hidden sse links switches cpu".split()
+        [
+            "n",
+            "growth",
+            "seed",
+            "source",
+            "tree",
+            "mask",
+            "target",
+            "typed",
+            "hidden",
+            "sse",
+            "links",
+            "switches",
+            "cpu",
+        ]
     )
     for n, (growth, seed) in product(
         [128, 2048], [(True, 201), (True, 7801), (False, 7802)]

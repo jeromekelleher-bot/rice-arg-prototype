@@ -8,10 +8,10 @@ from itertools import product
 
 import numpy as np
 import tsls
+from dip48 import models
 from hierarchy_sim import check
 from joint_beagle import ab, designs, out, panel, run, settings
 from joint_eval import score
-from dip48 import models
 
 
 def evaluate(design, i):
@@ -61,7 +61,21 @@ def evaluate(design, i):
 if __name__ == "__main__":
     w = csv.writer(sys.stdout, lineterminator="\n")
     w.writerow(
-        "design panel markers source model rank target hidden sse links switches brier cpu".split()
+        [
+            "design",
+            "panel",
+            "markers",
+            "source",
+            "model",
+            "rank",
+            "target",
+            "hidden",
+            "sse",
+            "links",
+            "switches",
+            "brier",
+            "cpu",
+        ]
     )
     for design, i in product(designs, [10] if "--dev" in sys.argv else range(70, 100)):
         w.writerows(evaluate(design, i))
