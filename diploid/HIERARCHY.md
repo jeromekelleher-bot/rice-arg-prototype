@@ -1,0 +1,41 @@
+# Does local ARG refresh earn its cost?
+
+The [opt-in C solver](https://github.com/tskit-dev/tsls/pull/47) reproduces the research kernel. In the 128-donor replication, local refresh improves dosage modestly over both global controls. On inferred trees its switch advantage is uncertain and tuned sample copying has lower dosage error. I would keep the hierarchy opt-in.
+
+## Frozen confirmation
+
+The [protocol](results/joint/PROTOCOL.md), [fit](results/joint/fit.json) and [Beagle choices](results/joint/beagle.json) are unchanged. Each row pools 2,854,440 hidden observations and 42,919 adjacent typed heterozygote links. RMSE is the square root of summed squared error divided by summed hidden count. Switches use a 0.5 threshold. Brier is mean squared error for the same-phase probability. Beagle provided a hard phase and no probability for that event.
+
+| Source | Transition or method | RMSE | Switches | Switch rate | Link Brier |
+|---|---|---:|---:|---:|---:|
+| True | Hierarchy | .164904 | 673 | 1.568% | .011466 |
+| True | Continuous global | .165846 | 680 | 1.584% | .011704 |
+| True | Conserving | .165840 | 680 | 1.584% | .011703 |
+| Inferred | Hierarchy | .166544 | 702 | 1.636% | .011838 |
+| Inferred | Continuous global | .167220 | 695 | 1.619% | .011929 |
+| Inferred | Conserving | .167217 | 693 | 1.615% | .011928 |
+| Samples | Tuned copying | .165243 | 686 | 1.598% | .011784 |
+| Samples | Tuned Beagle 5.5 | .173736 | 864 | 2.013% | — |
+| Samples | Default Beagle 5.5 | .211015 | 840 | 1.957% | — |
+
+The true-ARG RMSE ratio versus tuned Beagle was .94916 (95% interval .94107 to .95700). Excess switch probability was −.004450 (−.005639 to −.003276). The upper limits pass the predeclared 1 and .005 cutoffs. This is replication on previously used seeds.
+
+| Hierarchy minus control | RMSE difference (95% interval) | Switch difference in percentage points (95% interval) |
+|---|---:|---:|
+| True, global | −.000942 (−.001213, −.000682) | −.0163 (−.0570, +.0256) |
+| True, conserving | −.000937 (−.001207, −.000676) | −.0163 (−.0570, +.0256) |
+| Inferred, global | −.000676 (−.000922, −.000437) | +.0163 (−.0324, +.0657) |
+| Inferred, conserving | −.000673 (−.000918, −.000432) | +.0210 (−.0275, +.0705) |
+| Inferred, tuned samples | +.001301 (+.000726, +.001910) | +.0373 (−.0327, +.1097) |
+
+The paired panel bootstrap uses 10,000 multinomial draws with seed 1974, resampling 30 panels within each design and retaining all targets and both masks together. See [per-target results](results/hierarchy/bc84723-frozen/confirm.csv), [design and density tables](results/hierarchy/bc84723-frozen/scores.csv) and [paired intervals](results/hierarchy/bc84723-frozen/contrasts.csv). The inferred improvement over global was .000630 at 25 markers and .000849 at 100. Median inferred solve wall time was 83 ms for hierarchy, 50 ms for continuous global and 41 ms for conserving on a shared machine.
+
+## Correctness and cost
+
+The development check used ID 10 in each design. Confirmation used IDs 70–99, ancestry seeds 50000 + 1000 × design index + ID in pan, split, mix order and mutation seeds 10000 higher. Each panel excluded the 24 target haplotypes before inference. The driver checks sample IDs, positions, binary encoding, donor and held-out genotypes, nested marker draws, unphased input VCFs and cached Beagle dosages. Only unphased typed counts enter the solver. Every other site is −1. Per-homolog hazard is position × 0.0004 / 128 times 1 or 4, local fraction .5 or 0, mismatch .0005, rank four. Conserving uses −expm1 of the negative gap hazard. The samples control retains its separate tuned settings.
+
+Across all 4,320 native hierarchy solves the maximum absolute differences from the research solver were 1.006e−13 for genotype probabilities, 9.693e−14 for links and 4.213e−13 for log likelihood. The research kernel assigns missing observations weight one. Subtracting twice the missing count times log(1 − mismatch) from the tsls log likelihood accounts for that convention. No hard link changed.
+
+The [tile checks](results/hierarchy/bc84723-frozen/tile-check.csv) compare the earlier C++ solver at 7ce0fff with the uncompressed C solver on true and inferred panels. Tile limits 1, 16 and 96 were tested on mix 10 and 96 on growth seed 201 with 2,048 donors. Maximum probability error was 2.45e−13 across all three transitions. On [rice slices](results/hierarchy/bc84723-frozen/tiles.csv) the maximum was 4.83e−14. Historical compression retains multiplicities, residual survival and cross-products. The new production C implementation has no tiled path.
+
+[Instrumented CPU seconds](results/hierarchy/bc84723-frozen/profile.csv) on the first 1,000 pilot sites, target 3, rank four, were 10.58 in hierarchical transport and 3.36 in decoding, observation and posterior calculations. Forward replay including repositioning took 4.04 seconds overlapping those categories. Global transport took 1.82 seconds. Snapshot IDs and vectors occupied 200,592,384 bytes. The [full donor timing curve](results/hierarchy/bc84723-frozen/slices.csv) for rank two at 250, 1,000 and 2,000 sites was 1.55, 6.97 and 14.44 CPU seconds on pilot and 2.30, 13.15 and 25.65 on distal. At 2,000 sites rank four took 42.89 and 48.64 seconds for target 3, versus 1.65 and 2.84 with historical tile 96. These shared-host measurements are indicative.
