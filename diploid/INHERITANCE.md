@@ -1,10 +1,32 @@
 # Inheritance on terminal branches
 
-**Keep ordinary copying as the default.** Averaging over attachment on a
-terminal edge can help with growth on inferred trees. The same adjustment
-can harm prediction on true trees or under constant population size.
-On four rice arms the improvement was small and phase disagreements rose.
-The gap to Beagle is much larger than the gain from changing this emission.
+**We recommend keeping ordinary copying and ending this line of production
+work.** Retain these experiments as a record and close
+[tsls #46](https://github.com/tskit-dev/tsls/pull/46) without merging.
+The evidence does not justify adding a population-dependent inheritance
+parameter to the joint model.
+
+The strongest result was a roughly 50% reduction in hidden singleton
+squared error on 1–2 Mb simulations with recent growth and inferred trees.
+That comparison covered a small subset of sites. In the separate 250 kb
+joint runs, the gain in overall dosage accuracy was small even under
+growth on inferred trees. The adjustment could hurt under constant
+population size or on true trees. We saw no consistent phasing benefit.
+
+Across four rice arms, adjusting all projected terminal changes reduced
+pooled dosage RMSE by just 0.027% (.094122 to .094097) and added 33 phase
+disagreements with stored WGS phase. Beagle reached .083265. The
+six-target width check below suggests that restricting the donor pool
+costs more accuracy than this extension recovers.
+
+## Research priorities
+
+1. Recover the [hierarchical ARG-informed transition](JOINT.md) in the
+   native solver and check whether it reproduces the earlier simulation
+   gains over Beagle with ordinary copying.
+2. Measure the cost of local donor selection against full-panel inference
+   on short intervals with the transition and mask fixed. Use that result
+   to guide how much selection can be removed at chromosome-arm scale.
 
 ## What changes in the HMM?
 
