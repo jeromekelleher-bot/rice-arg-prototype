@@ -1,0 +1,127 @@
+# Joint imputation on full donor trees
+
+This study accompanies [tsls #48](https://github.com/tskit-dev/tsls/pull/48).
+The starting points are tsls 78b95a0 and rice 2e63213, the same as the
+plan. All timings below are measurements on four logical AMD EPYC 9R14
+CPUs with 15.25 GiB RAM and no swap. BLAS uses one thread. Costs from
+other machines in the earlier reports do not enter these comparisons.
+
+## Choice before cohort validation
+
+Use **conserving, rank two**. Every arm keeps all 37,870 reference
+haplotypes and every eligible internal donor. Each target is independent
+and each arm is continuous. Both chromosome 2 windows use the complete
+original node ID space and marker grid. The pilot has 97,959 sites.
+The distal interval uses the last 100,000 sites of chromosome 2 left.
+Cropped windows are for comparing tsls settings only. WGS phase is a proxy.
+
+| Window | Targets | Rank two RMSE | Rank four RMSE | Switches (two / four) | Links |
+|---|---|---:|---:|---:|---:|
+| Pilot 10k | 0–7 | 0.06465 | 0.06473 | 13 / 13 | 38 |
+| Distal 10k | 0–7 | 0.09503 | 0.09472 | 8 / 6 | 29 |
+| Pilot 97,959 | 3, 5 | 0.10294 | 0.10285 | 80 / 80 | 332 |
+| Distal 100k | 3, 5 | 0.12092 | 0.12058 | 52 / 52 | 168 |
+
+Rank four has a small advantage on the larger windows. On target 3 it
+cost 36.51 versus 19.09 seconds in the pilot and 54.55 versus 25.22 in
+the distal interval on c1f87e2. Rank two halves full-width row storage.
+When few heterozygotes are present the reachable ranks can be identical.
+In the [three development panels](dev.csv), conserving rank two on true
+trees had RMSE 0.14676 and 16 switches versus 0.14643 and 15 at rank
+four. Tree nodes did best on inferred trees for RMSE (0.14840 at rank
+four). Conserving was competitive across these criteria and the only
+model with compressed missing stretches. Dropping departure mass changes
+both forward normalisation and the backward mixture, so treating the
+other two as conserving would change their posteriors.
+
+## Experiments
+
+Single-target pilot, 2,000 sites, target 3, conserving rank four.
+Peak RSS includes the process, input, index and results. These are
+exploratory observations. See [measurements](windows.csv) for individual
+runs, ranks, repeated calls, models and intervals. A blank difference
+means that no baseline arrays were compared for that row.
+
+| Revision | Change tested | Wall s | Peak MiB | Max genotype change | Decision |
+|---|---|---:|---:|---:|---|
+| 78b95a0 | Original | 7.770 | 350 | reference | Profile dense contractions |
+| 770d5d6 | Recycle later checkpoint slots | 7.959 | 276 | 0 | Keep for memory only |
+| 528172e | Reuse dot products, visit derived subtrees | 3.838 | 277 | 1.23e-12 | Remove dense missing steps next |
+| c1f87e2 | Bound affine stretches, record entry exceptions | 0.733 | 118 | 1.22e-12 | Tune contractions and emissions |
+| eea6137 | Donor-major short products and unbranched scaling | 0.452 | 118 | <2e-12 | Median of three, range 0.444–0.476 |
+
+In a separate instrumented process the original used 90 slots at 46,409
+maximum active donors. Posterior contraction took 4.55 CPU seconds,
+transitions 2.15, snapshots 1.19 and decoding 0.70. Movement through
+trees took 0.021 seconds including moves nested inside transitions.
+The gap build used ten slots. Posterior work fell to 0.327 seconds,
+observations to 0.125 and movement was 0.024. See the [timer script](../../scripts/dip48_profile.sh).
+Timing a nested move and its caller does not make them additive.
+The dense path still scans live donors at observations and frame
+boundaries. Mutation-rich or high-frequency subtrees can be expensive.
+There is no donor projection or change to the phase history merge.
+
+The driver checks arrays at absolute and relative tolerances of 1e-10
+in double precision. One binary64 rounding unit times 46,409 donors
+is about 5e-12. Over the compared rows the maximum absolute differences
+were 1.95e-12 for genotype probabilities, 1.97e-12 for dosage, 2.55e-13
+for links, 2.43e-12 for normalisation and 6.83e-13 for log likelihood.
+No links flipped and no phased calls changed. These are empirical bounds,
+not guarantees. The private logs record the 99th percentile and worst
+flat index for each array. After testing extremely small entry masses,
+93b4d4d added a direct fallback for nearly deterministic observations.
+Rice and the simulation rates are outside that fallback.
+
+## Simulation controls
+
+The [90 frozen panels](frozen.csv) contain 2,854,440 hidden calls and
+42,919 links per method. The matched unphased Beagle 5.5 control gave
+0.173736 RMSE and 864 switches. Conserving rank four gave 0.165840 and
+680 on true trees, 0.167217 and 693 on directly inferred trees.
+Brier scores were 0.01170 and 0.01193 respectively. Beagle provided
+hard phase only. The [paired intervals](paired.csv) resample 30 panels
+within each design 10,000 times, preserving both masks and all targets.
+The inferred-tree RMSE difference from Beagle was −0.00652 (95%
+interval −0.00784 to −0.00523). The seeds were previously evaluated.
+[Two-megabase transfer](transfer.csv) separates seed 201 from additional
+growth and constant-size controls 7801 and 7802. The tree column hashes
+node times, edges, site positions and mutation locations. It distinguishes
+trees that imply identical sample genotypes.
+
+## Reproduction
+
+Use separate tsls worktrees with the same tskit submodule 143cd784,
+GCC, setuptools and NumPy. In each, build with
+`uv run --no-project "$TSLS/.venv/bin/python" setup.py build_ext -if`
+using the same test environment. The compiler used -O2 -g -UNDEBUG
+-std=c11 and no fast math. The source checkout needs its generated
+tsls/_version.py. The measurements use the existing private rice
+work directory, prepared references, map files and caches.
+
+```bash
+export OPENBLAS_NUM_THREADS=1
+export TSLS="$PWD/../../tskit-dev/tsls"
+export PYTHONPATH="$TSLS:$PWD/scripts:$PWD/diploid"
+mkdir -p work/dip48
+(cd ../rice-data/run/dev && head -4 ../../../rice-arg-prototype/results/rice-arms/trees.sha256 | sha256sum -c -)
+uv run --python work/a2/bin/python --with kastore python scripts/hierarchy_inputs.py
+REV=78b95a0 bash scripts/dip48_profile.sh
+REV=c1f87e2 bash scripts/dip48_profile.sh
+uv run --python work/a2/bin/python --with scipy python scripts/dip48_sim.py --dev >work/dip48/dev.csv
+uv run --python work/a2/bin/python --with scipy python scripts/dip48_sim.py >work/dip48/frozen.csv
+uv run --python work/gap/sim/bin/python --with scipy python scripts/hierarchy_infer.py work/dip48 128
+uv run --python work/a2/bin/python --with scipy python scripts/dip48_transfer.py >work/dip48/transfer.csv
+uv run --no-project work/a2/bin/python scripts/dip48.py pilot 2000 --models conserving --repeat 3
+uv run --no-project work/a2/bin/python scripts/dip48_arm.py chr3-right-t30 --rank 2 --workers 2
+uv run --no-project work/a2/bin/python scripts/dip48_arm.py chr2-right-t40 --rank 2 --workers 4 --targets 3 5 0 2
+```
+
+Set the first entry of PYTHONPATH to the baseline before running the
+development control (dev-base.csv) and baseline windows. Repeat in a
+fresh process for each candidate. Append the JSON lines from dip48.py
+to work/dip48/RUN.log for the corresponding run and revision in
+windows.csv. Run dip48_report.py on the resulting logs. The full-arm
+script saves only scores under a key including the original tree, typed
+mask, allele encoding, calls, rates, rank and binary. Use --resume
+to reuse complete scores with a matching key. No individual genotypes
+or trees are stored in this repository.
