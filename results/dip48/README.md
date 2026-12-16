@@ -186,3 +186,25 @@ The combined inference cost including VCF output was 411.34 seconds
 wall and 1,440.96 seconds CPU. Reference conversion, scoring and the
 verification pass are outside these times. Similarly the tsls jobs
 start with the already built [original ARGs](../rice-arms/README.md).
+
+## Paired release measurements
+
+Run `bash scripts/dip48_pair.sh >work/dip48/paired.log` for the
+paired rows of [windows.csv](windows.csv). Each process measured
+the first call and a second call on the same workspace. Each order
+was AB, BA, AB, where A is 78b95a0 and B is e0e8f8e. These are isolated
+one-worker wall seconds for target 3, 2,000 sites and rank four.
+Index construction and scoring are outside the timed call. RSS includes
+input and index. These speedups apply only to these windows.
+
+| Region | Build | Median first | Median reused (range) | Median peak MiB |
+|---|---|---:|---:|---:|
+| Pilot | A | 7.943 | 7.796 (7.739–7.900) | 351 |
+| Pilot | B | 0.353 | 0.329 (0.327–0.333) | 118 |
+| Distal | A | 7.963 | 7.750 (7.703–7.829) | 519 |
+| Distal | B | 0.461 | 0.401 (0.400–0.405) | 408 |
+
+The [array comparisons](differences.csv) retain maxima, 99th percentiles
+and worst site or link index. The log likelihood is scalar. The updated
+build passed the development simulation checks on all 864 paired rows
+and reproduced the frozen controls.
