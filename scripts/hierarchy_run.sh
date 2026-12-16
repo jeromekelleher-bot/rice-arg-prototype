@@ -24,6 +24,8 @@ native sim "$dir/confirm.csv"
 native report "$dir" confirm
 native tiles "$cache"
 historical tiles "$cache" "$dir/tile-check.csv"
+export TRANSFER_CACHE="$cache"
+uv run --python "${SIM_PYTHON:-$PWD/work/gap/sim/bin/python}" --with scipy python scripts/hierarchy_infer.py "$cache" 128
 native transfer "$dir/small.csv" 2 --small
 native transfer "$dir/audit.csv" 2 --audit
 historical transfer "$dir/large.csv" 2 --tiles

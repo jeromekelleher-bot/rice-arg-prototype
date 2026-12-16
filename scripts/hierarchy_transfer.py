@@ -1,6 +1,7 @@
 """Exploratory 2 Mb transfer with the published common-marker masks."""
 
 import csv
+import os
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -17,8 +18,12 @@ def evaluate(job):
     a = known.simulate(n, seed, "growth-dense" if growth else "constant")
     trees = {"true": a.ref}
     if growth and seed >= 201:
-        suffix = f"2048-{seed}" if n == 2048 else f"{seed}-forward"
-        trees["inferred"] = tskit.load(f"work/joint/breakpoints/{suffix}.trees")
+        folder = (
+            Path("work/joint/breakpoints")
+            if n == 2048
+            else Path(os.environ["TRANSFER_CACHE"])
+        )
+        trees["inferred"] = tskit.load(folder / f"{n}-{seed}.trees")
     rows = []
     for src, ts in trees.items():
         np.testing.assert_array_equal(ts.sites_position, a.ref.sites_position)
