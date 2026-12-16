@@ -171,3 +171,18 @@ and rank. Retaining a dense product matrix per node would require
 64 doubles per node at rank four (about 808 MiB for chromosome 2
 right per worker), before storing factors or checkpoints. The bounded
 approach keeps one pair cache per worker.
+
+## Matched Beagle timing
+
+We ran `bash scripts/dip48_beagle.sh chr3-right-t30 chr2-right-t40 chr2-left-t24 chr3-left-t34`
+serially with the 27Feb25.75f build of Beagle 5.5, four threads and
+a 10 GiB heap. The [measured Java runs](beagle.csv) used the prebuilt
+donors.bref3 files, unphased queries, NAM map, fixed effective size
+3,000,000, error 0.08, cluster 0.0005 and seed 73. On each arm all 50
+individuals were in a single job. We compared the decompressed VCF
+header and every data row against the verified predictions, ignoring
+the metadata lines with the job path and date. All four matched exactly.
+The combined inference cost including VCF output was 411.34 seconds
+wall and 1,440.96 seconds CPU. Reference conversion, scoring and the
+verification pass are outside these times. Similarly the tsls jobs
+start with the already built [original ARGs](../rice-arms/README.md).
