@@ -251,3 +251,18 @@ use `--rank 2 --workers 4 --targets 3 5 0 2` on each original arm.
 Run `bash scripts/dip48_validate.sh` for fresh validation. Add --resume
 only after interruption. The report checks all 200 target-arm identities,
 the totals of hidden calls and links and the frequency-bin sums.
+
+## Whole-arm tie audit
+
+Target 5 on chromosome 3 right went from two to three switch errors
+on four links when we changed the initial row order. We reran that arm
+in isolation with one worker using dip48_ties.py, first with --save on
+ce8bac0 and then on e0e8f8e. Inference took 252 and 199 seconds
+respectively. The [array audit](ties.txt) reports the maximum absolute
+difference, 99th percentile and zero-based flat index of the maximum.
+Of two links within 1e-10 of one half, one changed side. Neither of
+the remaining links changed decision. The largest link probability
+difference was 1.74e-14 or less. That single flip changed six phased
+entries. Log likelihood was identical and the largest dosage difference
+was below 1.08e-12. For this reason the cohort tables also count errors
+on links outside the tsls tie band for both methods.
