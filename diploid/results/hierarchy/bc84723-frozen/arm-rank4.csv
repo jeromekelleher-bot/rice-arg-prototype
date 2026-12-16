@@ -1,0 +1,2 @@
+arm,sites,rank,model,target,hidden,rmse,links,switches,wall,total_wall,peak_mib
+chr3-right-t30,1222077,4,hierarchy,3,1203167,0.15734874458348597,3165,783,2033.729320841987,2056.7801315899997,8149.22265625
