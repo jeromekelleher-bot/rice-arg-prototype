@@ -1,5 +1,7 @@
 # Joint imputation and phasing with diploid copying
 
+We tested [hierarchical ARG refresh](HIERARCHY.md) and decided against integrating it into tsls. The small dosage gain and inconsistent phasing results did not justify the added cost.
+
 See [terminal mutation inheritance](TERMINAL.md) for singleton placement and dosage calibration.
 
 See [where inference loses accuracy](INFERENCE.md) for topology, unary ancestry and phase diagnostics.
