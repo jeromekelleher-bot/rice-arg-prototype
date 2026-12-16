@@ -1,6 +1,16 @@
 # Does local ARG refresh earn its cost?
 
-The [opt-in C solver](https://github.com/tskit-dev/tsls/pull/47) reproduces the research kernel. In the 128-donor replication, local refresh improves dosage modestly over both global controls. On inferred trees its switch advantage is uncertain and tuned sample copying has lower dosage error. I would keep the hierarchy opt-in.
+**We decided not to integrate hierarchical refresh into tsls.** We tested
+the [C prototype](https://github.com/tskit-dev/tsls/pull/47) and reproduced
+the research results. On inferred ARGs, local refresh reduced dosage RMSE
+by 0.4% relative to continuous global refresh, with no clear phasing gain.
+Median solve time rose from 50 to 83 ms. Tuned sample copying still gave
+lower dosage error. On rice, retaining more donors mattered much more
+than changing the transition. These gains did not justify the extra
+runtime and implementation complexity.
+
+We retain the prototype, results and reproduction instructions as an
+experimental record.
 
 ## Frozen confirmation
 
@@ -105,7 +115,7 @@ The full chr3-right-t30 benchmark uses all 37,870 reference haplotypes, 44,688,7
 
 Rank two reproduces the historical .15797853 and 783 exactly to reported precision. Preparation took 17.57 seconds, indexing 7.49 and the solve 680.57 CPU seconds. Rank four improved dosage slightly with identical disagreement count. The rank-four driver logged 7.22 seconds for indexing, 2,057 seconds total and no separate CPU figure. The jobs experienced different contention. At equal rank four, projection raised RMSE by .01552 for this target. It is an unusually heterozygous case and the single full-arm comparison cannot establish performance across the cohort.
 
-The largest uncompressed full-donor run was 2,000 sites. Linear extrapolation of the two rank-two 2,000-site timings gives roughly 2.5–4.4 CPU hours for one such arm, before allowing for larger memory working sets. The historical compressed rank-two CPU measurement alone implies about 38 CPU hours for 200 similarly sized solves of one model. I therefore ran all 200 projected comparisons and limited full-arm solves to the two requested benchmark ranks. No full-arm global or conserving comparisons were attempted with the entire reference. The matched 10k windows provide those comparisons. Compression is practical on a full arm, but integrating it into the new C implementation is a separate engineering decision.
+The largest uncompressed full-donor run was 2,000 sites. Linear extrapolation of the two rank-two 2,000-site timings gives roughly 2.5–4.4 CPU hours for one such arm, before allowing for larger memory working sets. The historical compressed rank-two CPU measurement alone implies about 38 CPU hours for 200 similarly sized solves of one model. I therefore ran all 200 projected comparisons and limited full-arm solves to the two requested benchmark ranks. No full-arm global or conserving comparisons were attempted with the entire reference. The matched 10k windows provide those comparisons. The compressed full-arm runs establish feasibility. The matched windows isolate the much smaller contribution of local refresh.
 
 ## Reproduction
 
