@@ -16,6 +16,8 @@ def values(r):
 
 
 def summary(v):
+    if v[2] == 0:
+        return [*v[:4], np.sqrt(v[1] / v[0]), np.nan, np.nan]
     r, s = metrics(v[:4])
     return [*v[:4], r, s, v[4] / v[2]]
 
@@ -145,6 +147,7 @@ if __name__ == "__main__":
                 {
                     "arms": ["arm"],
                     "slices": ["panel", "donors"],
+                    "windows": ["panel", "donors"],
                     "transfer": ["design", "donors", "source", "mask"],
                 }[name],
             )
