@@ -32,13 +32,31 @@ The paired panel bootstrap uses 10,000 multinomial draws with seed 1974, resampl
 
 ## Correctness and cost
 
-The development check used ID 10 in each design. Confirmation used IDs 70–99, ancestry seeds 50000 + 1000 × design index + ID in pan, split, mix order and mutation seeds 10000 higher. Each panel excluded the 24 target haplotypes before inference. The driver checks sample IDs, positions, binary encoding, donor and held-out genotypes, nested marker draws, unphased input VCFs and cached Beagle dosages. Only unphased typed counts enter the solver. Every other site is −1. Per-homolog hazard is position × 0.0004 / 128 times 1 or 4, local fraction .5 or 0, mismatch .0005, rank four. Conserving uses −expm1 of the negative gap hazard. The samples control retains its separate tuned settings.
+The development check used ID 10 in each design. Confirmation used IDs 70–99, ancestry seeds 50000 + 1000 × design index + ID in pan, split, mix order and mutation seeds 10000 higher. Each panel excluded the 24 target haplotypes before inference. The map-cache replay used the same masked targets. The driver checks sample IDs, positions, binary encoding, donor and held-out genotypes, nested marker draws, unphased input VCFs and cached Beagle dosages. Only unphased typed counts enter the solver. Every other site is −1. Per-homolog hazard is position × 0.0004 / 128 times 1 or 4, local fraction .5 or 0, mismatch .0005, rank four. Conserving uses −expm1 of the negative gap hazard. The samples control retains its separate tuned settings.
 
 Across all 4,320 native hierarchy solves the maximum absolute differences from the research solver were 1.006e−13 for genotype probabilities, 9.693e−14 for links and 4.213e−13 for log likelihood. The research kernel assigns missing observations weight one. Subtracting twice the missing count times log(1 − mismatch) from the tsls log likelihood accounts for that convention. No hard link changed.
 
 The [tile checks](results/hierarchy/bc84723-frozen/tile-check.csv) compare the earlier C++ solver at 7ce0fff with the uncompressed C solver on true and inferred panels. Tile limits 1, 16 and 96 were tested on mix 10 and 96 on growth seed 201 with 2,048 donors. Maximum probability error was 2.45e−13 across all three transitions. On [rice slices](results/hierarchy/bc84723-frozen/tiles.csv) the maximum was 4.83e−14. Historical compression retains multiplicities, residual survival and cross-products. The new production C implementation has no tiled path.
 
 [Instrumented CPU seconds](results/hierarchy/bc84723-frozen/profile.csv) on the first 1,000 pilot sites, target 3, rank four, were 10.58 in hierarchical transport and 3.36 in decoding, observation and posterior calculations. Forward replay including repositioning took 4.04 seconds overlapping those categories. Global transport took 1.82 seconds. Snapshot IDs and vectors occupied 200,592,384 bytes. The [full donor timing curve](results/hierarchy/bc84723-frozen/slices.csv) for rank two at 250, 1,000 and 2,000 sites was 1.55, 6.97 and 14.44 CPU seconds on pilot and 2.30, 13.15 and 25.65 on distal. At 2,000 sites rank four took 42.89 and 48.64 seconds for target 3, versus 1.65 and 2.84 with historical tile 96. These shared-host measurements are indicative.
+
+## Exploratory 2 Mb transfer
+
+The [per-target transfer file](results/hierarchy/bc84723-frozen/transfer.csv) and [pooled scores](results/hierarchy/bc84723-frozen/transfer-scores.csv) cover 30 panels, eight diploids per panel, the original common-marker masks, and three matched transitions. The 1xx rows use seeds 101–106 and the 2xx rows 201–206, with mutation seeds 1,000 higher. Per-homolog hazard is position × 0.0004 divided by donor count, multiplied by one for sparse and four for dense. Rank is four, mismatch .0005. The 128-donor 1xx growth series originally used only the sparse mask.
+
+| Series | Donors | Source | Sparse hierarchy / global | Dense hierarchy / global |
+|---|---:|---|---:|---:|
+| Constant 1xx | 2,048 | True | .02842 / .03006 | .02000 / .02041 |
+| Growth 1xx | 128 | True | .16276 / .16514 | — |
+| Growth 1xx | 2,048 | True | .06067 / .06134 | .03259 / .03316 |
+| Growth 2xx | 128 | True | .17237 / .17423 | .10356 / .10656 |
+| Growth 2xx | 128 | Inferred | .17562 / .17682 | .10595 / .10762 |
+| Growth 2xx | 2,048 | True | .05568 / .05619 | .03148 / .03213 |
+| Growth 2xx | 2,048 | Inferred | .05640 / .05657 | .03375 / .03446 |
+
+Hierarchy had the lowest dosage RMSE in all 13 cells. The phase results were mixed. On inferred 2,048-donor growth trees the sparse switch rate increased from .746% to .803%, while dense was unchanged at .095%. These six-seed comparisons are exploratory.
+
+The 128-donor results used the C solver. The 2,048-donor results used historical tile 96 after verification, with [192 paired uncompressed runs](results/hierarchy/bc84723-frozen/audit.csv) on seeds 201 and 202. Maximum target-level SSE difference was 2.62e−11 and Brier sum difference 3.43e−12. No switch count changed. The 2xx hierarchy results also match the frozen growth, growth-inferred and growth-inferred-large tables. During preparation, an initial 128-donor cache labeled forward reproduced donor genotypes but failed the frozen RMSE check. It contained later breakpoint refinements. Those scores are excluded. The regenerated direct tsinfer inputs reproduce all 192 corresponding target-level checks.
 
 ## Rice transfer
 
@@ -72,11 +90,28 @@ The [raw results](results/hierarchy/bc84723-frozen/arms.csv) and [arm summaries]
 
 Local clocks did not recover the loss on these projected panels. Hierarchy took 450 CPU seconds across the 200 solves, continuous global 313 and conserving 230. Peak worker RSS was 854 MiB. The historical projected panel differs from the full model even with identical map settings.
 
+The [encoding audit](results/hierarchy/bc84723-frozen/tie-audit.csv) replayed all 200 conserving runs using the prior ancestral-first coding, reversing probabilities where necessary, and the original map multiplication order. Maximum differences were 2.49e−11 for dosage and 3.65e−12 for phase probability. Of 40,848 links, 2,165 hard decisions changed, all within 1e−10 of .5. The main table uses the specified REF/ALT threshold. A [sensitivity check](results/hierarchy/bc84723-frozen/tie-summary.csv) charges half an error per numerical tie. Resulting disagreement rates are 27.795% for hierarchy, 27.804% for continuous global and 27.786% for conserving. Small raw differences in these arm switch counts have little evidential value.
+
+### Full chromosome arm
+
+The full chr3-right-t30 benchmark uses all 37,870 reference haplotypes, 44,688,723 edges and 1,222,077 sites, of which 1,203,167 are hidden. The same target 3 contributes 3,165 typed links. The [historical width sweep](results/joint/widths.csv) at tile limit 96 measured 25,056 tiles, mean active width 52,150, mean group count 2,496 and 224 checkpoint slots. Its rank-two checkpoint estimate was 394 MB. Both full-arm hierarchy runs below used the verified compressed historical C++ solver.
+
+| Method | RMSE | Disagreements | Solve wall | Peak MiB |
+|---|---:|---:|---:|---:|
+| [Full hierarchy rank 2](results/hierarchy/bc84723-frozen/arm-rank2.csv) | .157979 | 783 | 682 s | 7,366 |
+| [Full hierarchy rank 4](results/hierarchy/bc84723-frozen/arm-rank4.csv) | .157349 | 783 | 2,034 s | 8,149 |
+| Unphased Beagle | .161307 | 880 | cached | — |
+| Projected hierarchy rank 4 | .172868 | 1,025 | 10.4 s | 854 |
+
+Rank two reproduces the historical .15797853 and 783 exactly to reported precision. Preparation took 17.57 seconds, indexing 7.49 and the solve 680.57 CPU seconds. Rank four improved dosage slightly with identical disagreement count. The rank-four driver logged 7.22 seconds for indexing, 2,057 seconds total and no separate CPU figure. The jobs experienced different contention. At equal rank four, projection raised RMSE by .01552 for this target. It is an unusually heterozygous case and the single full-arm comparison cannot establish performance across the cohort.
+
+The largest uncompressed full-donor run was 2,000 sites. Linear extrapolation of the two rank-two 2,000-site timings gives roughly 2.5–4.4 CPU hours for one such arm, before allowing for larger memory working sets. The historical compressed rank-two CPU measurement alone implies about 38 CPU hours for 200 similarly sized solves of one model. I therefore ran all 200 projected comparisons and limited full-arm solves to the two requested benchmark ranks. No full-arm global or conserving comparisons were attempted with the entire reference. The matched 10k windows provide those comparisons. Compression is practical on a full arm, but integrating it into the new C implementation is a separate engineering decision.
+
 ## Reproduction
 
-The tsls base was the landed #45 version 78b95a00192552ad9c0df443f7c997329252a0e7. Changes after the plan's reviewed head included reachable power-of-two rank allocation, checkpoint documentation and C helper naming. The rice experiment branch started at 00f400c453c659233529fe9eaae1d40660065ad6. [Results](results/hierarchy/bc84723-frozen) are keyed to the initial C implementation bc8472309be9328585f880621f0536d0812fa469 with the frozen settings. The map cache and workspace reuse landed on the draft at 746b305. Final tests ran on 4d313b8b820514ccb5ef35cecf9acf1f2f27c882. The separate historical comparison uses 7ce0fff931bbd5ebd7d9238d5d71121bbf3c456a. The research kernel comes from scripts/joint.cpp.
+The tsls base was the landed #45 version 78b95a00192552ad9c0df443f7c997329252a0e7. Changes after the plan's reviewed head included reachable power-of-two rank allocation, checkpoint documentation and C helper naming. The rice experiment branch started at 00f400c453c659233529fe9eaae1d40660065ad6. [Results](results/hierarchy/bc84723-frozen) are keyed to the initial C implementation bc8472309be9328585f880621f0536d0812fa469 with the frozen settings. The map cache and workspace reuse landed on the draft at 746b305. A replay of all 19,440 confirmation rows on the cached implementation was identical in every field except timing. Final tests ran on 4d313b8b820514ccb5ef35cecf9acf1f2f27c882. The separate historical comparison uses 7ce0fff931bbd5ebd7d9238d5d71121bbf3c456a. The research kernel comes from scripts/joint.cpp.
 
-Use a separate rice worktree with access to the existing data layout in [JOINT.md](JOINT.md) and [INHERITANCE.md](INHERITANCE.md). The runner needs the cached simulation panels, Beagle 5.5 files, sample-only confirm.csv rows and joint libraries from the original run. It reads work/joint/breakpoints/2048-{seed}.trees generated by joint_growth_inferred.py. For 128 donors it reruns that script's direct tsinfer procedure because the later breakpoint refinement files have different topologies. The original common-marker rule is every fourth eligible site and every third of those in the sparse mask. The optional rice stage needs ../rice-data/run/dev, work/allnodes, work/weights, work/gap, work/subtrees and the work/inheritance projection and matched Beagle caches. [Input audit](results/hierarchy/bc84723-frozen/inputs.csv) checks the source VCFs in temporary directories. No training runs in this runner.
+Use a separate rice worktree with access to the existing data layout in [JOINT.md](JOINT.md) and [INHERITANCE.md](INHERITANCE.md). The runner needs the cached simulation panels, Beagle 5.5 files, sample-only confirm.csv rows and joint libraries from the original run. It reads work/joint/breakpoints/2048-{seed}.trees generated by joint_growth_inferred.py. For 128 donors it reruns that script's direct tsinfer procedure because the later breakpoint refinement files have different topologies. The 2 Mb transfers use every fourth eligible site and every third of those in the sparse mask. The optional rice stage needs ../rice-data/run/dev, work/allnodes, work/weights, work/gap, work/subtrees and the work/inheritance projection and matched Beagle caches. [Input audit](results/hierarchy/bc84723-frozen/inputs.csv) checks the source VCFs in temporary directories. No training runs in this runner.
 
 From the rice worktree, assuming the tsls clone and the VM's existing environments, run
 
@@ -95,7 +130,7 @@ export OUTPUT="work/hierarchy-4d313b8-frozen"
 bash scripts/hierarchy_run.sh --rice
 ```
 
-Omit `--rice` to run the simulations alone. Choose a fresh OUTPUT per run. The two tsls extensions share a module name and must run in separate processes. The historical full-arm rank four run used joint_rice.py with the output redirected to a separate directory. hierarchy_arm.py also records CPU and Brier when repeating the run. The separate profile script instruments a disposable source archive of bc84723. All large files stay local.
+Omit `--rice` to run the simulations alone. Choose a fresh OUTPUT per run. The [runner](../scripts/hierarchy_run.sh) runs each stage in order. The two tsls extensions share a module name and must run in separate processes. The historical full-arm rank four run used joint_rice.py with the output redirected to a separate directory. hierarchy_arm.py also records CPU and Brier when repeating the run. The separate profile script instruments a disposable source archive of bc84723. All large files stay local.
 
 Hardware was four logical AMD EPYC 9R14 CPUs, 15 GiB RAM, Linux x86-64, GCC/G++ 13.3.0 with the default setup.py flags including -O2 and -UNDEBUG. The research library uses -O3 -march=native, the selection code -O3, and OPENBLAS_NUM_THREADS=1. The confirmation driver uses three processes, projected and large transfer drivers two each, individual arm and width jobs one each. Several experiments overlapped. Peak MiB is the process high-water mark including earlier targets in a worker. For the shared projected panels preparation and index times are per target. In the 10k table the shared preparation component repeats on each target.
 

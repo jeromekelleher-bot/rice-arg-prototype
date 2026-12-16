@@ -44,6 +44,7 @@ if [[ ${1:-} == --rice ]]; then
     historical windows "$cache" "$dir/windows.csv"
     native projected "$dir/arms.csv" 2
     native projected "$dir/tie-audit.csv" 2 --ties
+    native verify "$dir" --arms
     native report "$dir" slices windows arms
     bash scripts/hierarchy_profile.sh 2>"$dir/times.log"
     (echo 'rank,f,max_active,width,snapshot_bytes,transport_cpu,observation_cpu,replay_cpu'

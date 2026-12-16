@@ -86,8 +86,40 @@ def replay(folder, cache):
                     assert a[col] == b[col], (a, b)
 
 
+def check_arms(folder):
+    main = {(r["arm"], r["target"], r["model"]): r for r in read(folder / "arms.csv")}
+    audit = read(folder / "tie-audit.csv")
+    assert len(main) == 800 and len(audit) == 600
+    for r in audit:
+        row = main[r["arm"], r["target"], r["model"]]
+        for col in ["links", "switches"]:
+            assert r[col] == row[col]
+    with (folder / "tie-summary.csv").open("w") as stream:
+        writer = csv.writer(stream, lineterminator="\n")
+        writer.writerow(
+            "model links ties switches switches_away_from_ties half_credit_errors half_credit_rate".split()
+        )
+        for model in ["conserving", "global", "hierarchy"]:
+            group = [r for r in audit if r["model"] == model]
+            counts = [
+                sum(int(r[col]) for r in group)
+                for col in ["links", "ties", "switches", "switches_away_from_ties"]
+            ]
+            errors = counts[3] + counts[1] / 2
+            writer.writerow([model, *counts, errors, errors / counts[0]])
+    ref = [r for r in audit if r["model"] == "conserving"]
+    print(
+        "Maximum dose and phase differences",
+        *[max(float(r[k]) for r in ref) for k in ["dose_diff", "link_diff"]],
+    )
+    print("Changed decisions", sum(int(r["flips"]) for r in ref))
+    assert all(int(r["flips_away_from_ties"]) == 0 for r in ref)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 2:
+    if "--arms" in sys.argv:
+        check_arms(Path(sys.argv[1]))
+    elif len(sys.argv) > 2:
         replay(Path(sys.argv[1]), Path(sys.argv[2]))
     else:
         combine(Path(sys.argv[1]))
