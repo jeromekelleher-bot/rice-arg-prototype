@@ -40,6 +40,38 @@ The [tile checks](results/hierarchy/bc84723-frozen/tile-check.csv) compare the e
 
 [Instrumented CPU seconds](results/hierarchy/bc84723-frozen/profile.csv) on the first 1,000 pilot sites, target 3, rank four, were 10.58 in hierarchical transport and 3.36 in decoding, observation and posterior calculations. Forward replay including repositioning took 4.04 seconds overlapping those categories. Global transport took 1.82 seconds. Snapshot IDs and vectors occupied 200,592,384 bytes. The [full donor timing curve](results/hierarchy/bc84723-frozen/slices.csv) for rank two at 250, 1,000 and 2,000 sites was 1.55, 6.97 and 14.44 CPU seconds on pilot and 2.30, 13.15 and 25.65 on distal. At 2,000 sites rank four took 42.89 and 48.64 seconds for target 3, versus 1.65 and 2.84 with historical tile 96. These shared-host measurements are indicative.
 
+## Rice transfer
+
+All runs use the NAM map with cumulative hazard $3 × 0.04 × 3,000,000 × \mathrm{cM}/37,870$, mismatch .04, ordinary emissions and local fraction .5 for hierarchy. This is the historical scaling **per cM**. No further division by 100 or rescaling by selected panel size is applied. The audit found zero internal breakpoints off the site grid on each arm. REF/ALT counts at typed sites match the stored WGS calls. Phase disagreements measure agreement with stored WGS phase, which is not independently known truth.
+
+### Donor restriction versus transition
+
+First, the [2,000-site factorial](results/hierarchy/bc84723-frozen/slices-scores.csv) held the pilot and distal boundaries fixed for targets 3 and 5, with no outside flanks. One short unphased window chose compatible and complementary leaves, preserving unary nodes and intervening trees. Hierarchy RMSE was .10967 full, .14470 at 24 and .14735 at 96. This tiny contrast is dominated by target 3, who contributed all 11 links.
+
+The [10,000-site check](results/hierarchy/bc84723-frozen/windows.csv) uses the historical pilot and distal slices, targets 0–7, rank four and verified historical tiles. Each width uses the same donor choices for all transitions. The two adjacent 64-marker conditioning windows select 12 or 48 leaves each from unphased typed counts. The projection retains branching nodes and roots, collapsing unary paths. All sites and boundaries are shared across transitions, without outside flanks. These restrictions change both available donors and their genealogy. All 16 full-panel hierarchy rows reproduce the earlier per-target RMSE and switch counts.
+
+| Maximum leaves | Conserving RMSE | Continuous global RMSE | Hierarchy RMSE | Hierarchy disagreements / 67 |
+|---|---:|---:|---:|---:|
+| 37,870 | .081148 | .081148 | .080989 | 19 |
+| 96 | .082344 | .082344 | .082424 | 24 |
+| 24 | .084628 | .084628 | .084656 | 26 |
+
+Over 157,512 hidden calls, restricting hierarchy increased RMSE by .001435 (1.77%) at 96 and .003667 (4.53%) at 24. The full-panel gain from local clocks was .000159. [Separate target summaries](results/hierarchy/bc84723-frozen/windows-scores.csv) show considerable heterogeneity. Target 3 had hierarchy RMSE .14440, .15084 and .15173 in the order above. For the other seven it was .06721, .06719 and .07001. Target 3 accounts for 59 of 67 links, making phase comparisons especially fragile.
+
+### Matched projected arms
+
+The [raw results](results/hierarchy/bc84723-frozen/arms.csv) and [arm summaries](results/hierarchy/bc84723-frozen/arms-scores.csv) cover all four arms and all 50 targets at the existing up-to-24-leaf width, rank four, with the C solver. The same projected trees and genotype masks are used throughout. The original projection integrates out invariant hidden sites between unchanged trees. These sites are restored at ancestral dosage for scoring. The matched unphased Beagle comparison uses the full reference. All 200 Beagle rows reproduce the cached disagreements.
+
+| Method | RMSE all | RMSE target 3 | RMSE excluding 3 | Disagreements all | Target 3 | Excluding 3 |
+|---|---:|---:|---:|---:|---:|---:|
+| Hierarchy | .094142 | .169464 | .091965 | 10,947 | 4,147 | 6,800 |
+| Continuous global | .094123 | .169324 | .091950 | 10,988 | 4,104 | 6,884 |
+| Conserving | .094122 | .169322 | .091949 | 10,935 | 4,133 | 6,802 |
+| Beagle | .083265 | .159018 | .080984 | 9,405 | 3,383 | 6,022 |
+| Denominator | 252,855,800 | 5,057,116 | 247,798,684 | 40,848 | 12,732 | 28,116 |
+
+Local clocks did not recover the loss on these projected panels. Hierarchy took 450 CPU seconds across the 200 solves, continuous global 313 and conserving 230. Peak worker RSS was 854 MiB. The historical projected panel differs from the full model even with identical map settings.
+
 ## Reproduction
 
 The tsls base was the landed #45 version 78b95a00192552ad9c0df443f7c997329252a0e7. Changes after the plan's reviewed head included reachable power-of-two rank allocation, checkpoint documentation and C helper naming. The rice experiment branch started at 00f400c453c659233529fe9eaae1d40660065ad6. [Results](results/hierarchy/bc84723-frozen) are keyed to the initial C implementation bc8472309be9328585f880621f0536d0812fa469 with the frozen settings. The map cache and workspace reuse landed on the draft at 746b305. Final tests ran on 4d313b8b820514ccb5ef35cecf9acf1f2f27c882. The separate historical comparison uses 7ce0fff931bbd5ebd7d9238d5d71121bbf3c456a. The research kernel comes from scripts/joint.cpp.
