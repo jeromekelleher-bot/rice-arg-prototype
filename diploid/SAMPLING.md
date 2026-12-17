@@ -1,5 +1,7 @@
 # Overnight diploid sampling check
 
+[Overnight results](../results/sampling/README.md) cover all 64 queries and 26 repeats.
+
 Can 32 proposals give useful paired copying paths on a fixed donor ARG?
 Allow **eight hours elapsed**, including setup and reporting, on up to
 four CPUs with one BLAS thread and 12 GiB total memory. Use the existing
