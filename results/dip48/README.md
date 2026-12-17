@@ -271,6 +271,13 @@ and worst site or link index. The log likelihood is scalar. The updated
 build passed the development simulation checks on all 864 paired rows
 and reproduced the frozen controls.
 
+As a haploid regression check, `bash scripts/dip48_haploid.sh` used
+the 10,000-site pilot with one warm-up and ten calls per process.
+Median CPU seconds per call over three processes were 0.29936
+(0.29929–0.30007) for A and 0.29845 (0.29782–0.29878) for B.
+Probabilities and normalisation factors hashed identically across
+all six processes.
+
 ## Whole-arm feasibility decision before launch
 
 **Proceed with four workers, one index at a time, conserving rank two.**
