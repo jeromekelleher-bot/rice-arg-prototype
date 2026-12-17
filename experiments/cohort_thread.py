@@ -39,6 +39,8 @@ class Snapshot:
         self.profile = profile
         index = tsls.Index(ts, alleles=alleles)
         self.sampler = tsls.PathSampler(index, model="conserving")
+        self.score = tsls.LogLikelihood(index, model="conserving")
+        self.paired = tsls.DiploidPathSampler(index, model="conserving")
         self.diploid = tsls.Diploid(index, model="conserving")
         self.cache = {}
         profile["index"] += time.perf_counter() - start
@@ -57,11 +59,8 @@ class Snapshot:
         log_mass = []
         for pair in phase_pairs(g, np.arange(len(g)), len(g)):
             try:
-                # The log-space sampler retains exact zeros, unlike a floored forward pass.
-                ll = sum(
-                    self.sampler.run(h, self.rho, mu, seed=1).log_likelihood
-                    for h in pair
-                )
+                # Log-space scores preserve exact zeros.
+                ll = sum(self.score.run(h, self.rho, mu) for h in pair)
             except tsls.MatchImpossible:
                 continue
             phases.append(pair)
@@ -76,6 +75,20 @@ class Snapshot:
         return PhaseDistribution(phases, np.exp(log_mass - z), z + multiplicity)
 
     def draw(self, g, rng, proposal="exact"):
+        if proposal in ("native", "merges"):
+            start = time.perf_counter()
+            mu = np.where(g < 0, 0.0, self.mu)
+            seed = int(rng.integers(2**62))
+            if proposal == "native":
+                result = self.paired.run(g, self.rho, mu, seed=seed)
+                weight = result.log_likelihood
+            else:
+                result = self.paired.propose(g, self.rho, mu, seed=seed)
+                if result.paths is None:
+                    raise tsls.MatchImpossible("Zero-weight phase proposal")
+                weight = result.log_importance_weight
+            self.profile["paired"] += time.perf_counter() - start
+            return Draw(self.key, result.haplotypes, list(result.paths), weight)
         key = (proposal, g.tobytes())
         if key not in self.cache:
             start = time.perf_counter()
@@ -234,9 +247,14 @@ def sample(
     alleles = np.asarray(alleles)
     if n == 0 or particles < 1 or batch_size < 1 or not 0 <= threshold <= 1:
         raise ValueError("Invalid cohort size, particle count, batch size or threshold")
-    if mode not in ("frozen", "online", "cohort") or proposal not in ("links", "exact"):
+    if mode not in ("frozen", "online", "cohort") or proposal not in (
+        "links",
+        "exact",
+        "merges",
+        "native",
+    ):
         raise ValueError("Unknown sampling method")
-    if mode == "online" and proposal != "exact":
+    if mode == "online" and proposal not in ("exact", "native"):
         raise ValueError("Online draws require the exact conditional proposal")
     if m != base.num_sites or not np.isin(calls, [-1, 0, 1, 2]).all():
         raise ValueError("Expected one biallelic count per site")

@@ -62,7 +62,7 @@ class TestPosterior:
             if mode == "cohort":
                 assert np.exp(e.log_evidence) == pytest.approx(18 / 64, abs=0.035)
 
-    @pytest.mark.parametrize("proposal", ["exact", "links"])
+    @pytest.mark.parametrize("proposal", ["exact", "links", "native", "merges"])
     def test_paths(self, changing, proposal):
         alleles = np.tile(["0", "1"], (2, 1))
         g = np.array([1, -1], dtype="i1")
@@ -188,3 +188,41 @@ class TestPhaseProposal:
         w = np.exp([d.log_weight for d in draws])
         assert w.mean() == pytest.approx(np.exp(exact.log_evidence), rel=0.08)
         assert w @ same / w.sum() == pytest.approx(exact.probabilities[0], abs=0.04)
+
+
+class TestNative:
+    @pytest.mark.parametrize("proposal", ["native", "merges"])
+    def test_native_replay(self, changing, tmp_path, proposal):
+        calls = [[1, -1], [2, 1], [-1, 0]]
+        e = run(changing, calls, n=8, mu=0.04, proposal=proposal)
+        e.save(tmp_path)
+        assert np.isclose(e.weights.sum(), 1)
+        for i, graph in enumerate(e.graphs):
+            graph.tables.assert_equals(ct.replay(tmp_path, i).tables)
+            gt = (
+                graph.genotype_matrix(samples=np.arange(3, 9))
+                .T.reshape(3, 2, 2)
+                .sum(axis=1)
+            )
+            mask = np.asarray(calls) >= 0
+            np.testing.assert_array_equal(gt[mask], np.asarray(calls)[mask])
+
+    def test_scoring(self, changing):
+        snapshot = ct.Snapshot(
+            changing, 0, np.tile(["0", "1"], (2, 1)), 0.2, 0.04, Counter()
+        )
+        for g in [[-1, 2], [1, 1], [0, 2]]:
+            calls = np.array(g, dtype="i1")
+            dist = snapshot.prepare(calls, "exact")
+            mu = np.where(calls < 0, 0, 0.04)
+            mass = [
+                sum(
+                    snapshot.sampler.run(h, 0.2, mu, seed=1).log_likelihood
+                    for h in pair
+                )
+                for pair in dist.phases
+            ]
+            expected = np.logaddexp.reduce(mass)
+            np.testing.assert_allclose(np.exp(mass - expected), dist.probabilities)
+            native = snapshot.draw(calls, np.random.default_rng(42), "native")
+            assert native.log_weight == pytest.approx(dist.log_evidence)

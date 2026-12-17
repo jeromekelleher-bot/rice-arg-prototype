@@ -1,5 +1,7 @@
 # Sampling unphased accessions together
 
+See the [native sampling follow-up](native/README.md) for repeated draws, weighted phase proposals and the 64-particle comparison.
+
 **Keep the frozen donor panel as the baseline.** The particle sampler can
 revise earlier placements using later measurements. In this short-window
 pilot the change did not reliably improve prediction of either genotype
