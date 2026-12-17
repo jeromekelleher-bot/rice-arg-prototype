@@ -346,3 +346,41 @@ The rows contain no site-level predictions or genotypes. To reproduce
 the final tables without the private inputs, copy the four cohort
 files to work/dip48 using the same names with .log in place of .jsonl
 and run `uv run --no-project work/a2/bin/python scripts/dip48_cohort.py validate`.
+
+## All models on the chromosome 2 windows
+
+The [complete sweep](sweep.csv) extends the development measurements
+after cohort validation. The cohort choice was fixed before these runs.
+Each of 288 calls used the release build e0e8f8e on one of targets 0–7.
+Each region used the same crop for every setting, without additional
+flanks. The pilot has only 97,959 sites. The table shows the largest
+crop in each region. CPU seconds sum inference across all eight targets.
+The CSV also gives target 3 separately, the median CPU time among the
+other seven, and pooled link Brier scores.
+
+| Model | Rank | Pilot CPU s | RMSE | Switches / 344 | Distal CPU s | RMSE | Switches / 201 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Conserving | 2 | 96 | 0.08082 | 86 | 167 | 0.08836 | 67 |
+| Conserving | 4 | 138 | 0.08079 | 86 | 287 | 0.08799 | 67 |
+| Tree nodes | 2 | 2,949 | 0.08100 | 86 | 5,557 | 0.08840 | 66 |
+| Tree nodes | 4 | 4,642 | 0.08097 | 86 | 13,147 | 0.08804 | 66 |
+| All nodes | 2 | 2,887 | 0.08286 | 89 | 5,185 | 0.09035 | 61 |
+| All nodes | 4 | 4,018 | 0.08284 | 89 | 9,831 | 0.08962 | 62 |
+
+Conserving rank two used about 3% of the CPU time of the other rank-two
+models here. Rank four improved conserving dosage RMSE slightly in both
+regions with unchanged switch counts. For target 3 alone, moving from
+rank two to four more than doubled conserving CPU time in both regions.
+All nodes at rank two made six fewer distal switches than conserving,
+but three more in the pilot and had higher dosage RMSE in both regions.
+
+Run these commands from the rice repository with a fresh
+`work/dip48/sweep` directory for each build. The shell script resumes
+completed targets. Four independent processes share the CPUs, each
+with its own index, running rank four before rank two for each model.
+Use the isolated paired runs above for speedups between builds.
+
+```sh
+bash scripts/dip48_sweep.sh
+uv run --no-project work/a2/bin/python scripts/dip48_sweep.py
+```
