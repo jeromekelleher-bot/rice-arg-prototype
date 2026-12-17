@@ -2,7 +2,7 @@
 
 See the [experiment summary](SUMMARY.md) for the main results, limitations and current direction.
 
-See the [unphased threading plan](diploid/THREADING.md) for sampling augmented trees and testing what later accessions tell us about earlier placements.
+See [unphased threading results](results/threading/README.md) for whole-graph sampling, replay and joint predictions for up to 50 accessions.
 
 See [terminal mutation inheritance](diploid/TERMINAL.md) for singleton placement and dosage calibration.
 

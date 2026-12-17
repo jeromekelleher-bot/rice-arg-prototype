@@ -1,5 +1,7 @@
 # Threading unphased accessions into a rice ARG
 
+See the [implementation and pilot results](../results/threading/README.md).
+
 Can observing accession B change where we place A, and does that improve
 predictions for **sets** of accessions? Start with a short window, two
 targets and a fixed donor genealogy. Keep complete draws of both homologs
