@@ -6,6 +6,68 @@ plan. All timings below are measurements on four logical AMD EPYC 9R14
 CPUs with 15.25 GiB RAM and no swap. BLAS uses one thread. Costs from
 other machines in the earlier reports do not enter these comparisons.
 
+## Final validation
+
+**The full-reference conserving solver at rank two made 407 fewer
+switch errors than Beagle 5.5 and had 0.00182 higher dosage RMSE.**
+The direction of each difference was the same on all four arms.
+All 200 target-arm solves finished on the four-CPU VM. The two
+methods used the same masked individuals and unphased HDRA counts.
+The phase comparison uses WGS as a proxy for truth. The simulation
+result below, where phase is known, uses a different rank and setting.
+
+| Arm | Hidden calls | Links | RMSE tsls / Beagle | Switches tsls / Beagle |
+|---|---:|---:|---:|---:|
+| 2 left | 47,452,050 | 7,238 | 0.09020 / 0.08848 | 1,765 / 1,804 |
+| 2 right | 80,769,700 | 13,759 | 0.08542 / 0.08366 | 2,828 / 2,955 |
+| 3 left | 64,475,700 | 10,391 | 0.08365 / 0.08239 | 2,247 / 2,373 |
+| 3 right | 60,158,350 | 9,460 | 0.08192 / 0.07933 | 2,158 / 2,273 |
+| **Pooled** | **252,855,800** | **40,848** | **0.08508 / 0.08326** | **8,998 / 9,405** |
+
+[Paired bootstrap intervals](accessions.csv) use 10,000 resamples of
+the 50 accessions with replacement. Each draw keeps all four arms and
+both methods together. Pooled RMSE is the square root of total squared
+error divided by hidden calls. The tsls minus Beagle RMSE difference
+had a 95% interval of +0.00105 to +0.00257. The switch-rate difference
+was −1.00 percentage point (95% interval −1.84 to −0.11). Removing
+target 3 leaves 5,872 versus 6,022 errors over 28,116 links. The
+interval then includes zero (−1.63 to +0.009 percentage points).
+The dosage difference persists (+0.00142 to +0.00269).
+
+In the [stratified results](cohort.csv), target-arm pairs with at least
+100 observed heterozygotes account for 403 of the 407 fewer switches.
+Only four separate the methods on the remaining 6,609 links. Excluding
+the 337 links within 1e-10 of a tsls phase tie leaves 8,829 versus
+9,236 errors. The tsls link Brier score was 0.14219. Beagle reported
+hard phase only. Beagle had lower pooled dosage RMSE in each of the
+three frequency bands.
+
+### Resources on this VM
+
+All four batches passed the [pre-launch forecast](forecast.json).
+The [recorded times](timings.json) sum to **4.86 hours elapsed and
+18.78 CPU hours**, versus 5.12 and 19.06 expected. Peak process RSS
+was 11.43 GiB with four workers sharing one index. Each arm ran in
+a separate process. The table includes input verification, index
+construction, inference, scoring and compact output. First result is
+time since the process started its measurements. The first-batch
+columns exclude setup. All 16 repeated trial scores matched exactly.
+
+| Arm | Setup s | First result s | First four s (forecast) | Total s | Peak GiB |
+|---|---:|---:|---:|---:|---:|
+| 2 left | 21.3 | 257.9 | 262.7 (274.5) | 3,291 | 7.28 |
+| 2 right | 31.3 | 472.7 | 462.9 (463.7) | 5,646 | 11.43 |
+| 3 left | 29.2 | 365.5 | 362.7 (375.2) | 4,446 | 9.18 |
+| 3 right | 26.0 | 337.0 | 331.3 (342.2) | 4,117 | 8.41 |
+
+Beagle completed all four 50-target jobs in 411 seconds with prepared
+references. It remains much faster for cohort inference. The time
+comparison includes different output formats and the tsls scoring pass.
+Dense work at observed markers and donor visits in large mutation
+subtrees remain the main costs. The number of active rows and their
+memory locality matter even when the allele split can be computed
+without visiting every donor.
+
 ## Choice before cohort validation
 
 Use **conserving, rank two**. Every arm keeps all 37,870 reference

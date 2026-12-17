@@ -168,7 +168,11 @@ def validate():
             if key == "sse":
                 rates = np.sqrt(rates)
             paired.append(
-                [skip, key, *np.quantile(rates[:, 0] - rates[:, 1], [0.025, 0.975])]
+                [
+                    skip,
+                    "rmse" if key == "sse" else "switch_rate",
+                    *np.quantile(rates[:, 0] - rates[:, 1], [0.025, 0.975]),
+                ]
             )
     with (out / "accessions.csv").open("w") as stream:
         w = csv.writer(stream, lineterminator="\n")
