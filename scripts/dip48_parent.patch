@@ -1,0 +1,51 @@
+--- a/lib/hmm.c
++++ b/lib/hmm.c
+@@ -6464,2 +6464,3 @@
+
++    size_t used = 0;
+     if (save) {
+@@ -6471,6 +6472,13 @@
+             u = state->likelihood_nodes[k];
+-            nodes[k] = u;
+-            memcpy(values + (size_t) k * self->width,
+-                self->forward + (size_t) u * self->width,
+-                2 * mix->rank * sizeof(double));
++            tsk_id_t p = state->tree[u].parent;
++            size_t bytes = 2 * mix->rank * sizeof(double);
++            double *row = self->forward + (size_t) u * self->width;
++            if ((size_t)p < state->num_nodes
++                && memcmp(row, self->forward + (size_t)p * self->width, bytes) == 0) {
++                nodes[k] = ~u;
++            } else {
++                nodes[k] = u;
++                memcpy(values + used, row, bytes);
++                used += 2 * mix->rank;
++            }
+         }
+@@ -6481,7 +6489,23 @@
+         for (k = 0; k < state->num_likelihood_nodes; k++) {
+-            u = nodes[k];
++            u = nodes[k] < 0 ? ~nodes[k] : nodes[k];
+             state->likelihood_nodes[k] = u;
+             self->slot[u] = k;
+-            memcpy(self->forward + (size_t) u * self->width,
+-                values + (size_t) k * self->width, 2 * mix->rank * sizeof(double));
++            self->allele[u] = nodes[k] < 0;
++            if (nodes[k] >= 0) {
++                memcpy(self->forward + (size_t)u * self->width,
++                    values + used, 2 * mix->rank * sizeof(double));
++                used += 2 * mix->rank;
++            }
++        }
++        for (k = 0; k < state->num_likelihood_nodes; k++) {
++            u = state->likelihood_nodes[k];
++            if (self->allele[u]) {
++                tsk_id_t p = state->tree[u].parent;
++                while (self->allele[p]) {
++                    p = state->tree[p].parent;
++                }
++                memcpy(self->forward + (size_t)u * self->width,
++                    self->forward + (size_t)p * self->width, 2 * mix->rank * sizeof(double));
++                self->allele[u] = 0;
++            }
+         }
