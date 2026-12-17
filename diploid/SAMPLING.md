@@ -56,3 +56,29 @@ remain stable and predictions agree with exact controls within sampling
 error. If both collapse on dense queries, report where that starts.
 This screen decides whether longer runs are warranted. It cannot
 establish whole-arm calibration.
+
+## Reproduce
+
+Use the [dip48 inputs](../results/dip48/README.md) with the two
+10,000-site trees in work/allnodes and the six existing donor panels
+under work/joint/panels. Set TSLS to the built source checkout and
+PYTHON to its Python interpreter. This run used the combined source
+tree from #52 (ab10274) and #53 (9eb1f08), obtained with git merge-tree
+and built with the matching tskit submodule. Check that the interpreter
+loads both DiploidPathSampler and LogLikelihood.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH="$TSLS"
+timeout -k 30s 8h uv run --no-project --python "$PYTHON" python scripts/diploid_sampling.py
+```
+
+The [runner](../scripts/diploid_sampling.py) stops dispatching after
+seven hours and writes work/sampling/scores.csv and
+[summary](../scripts/diploid_sampling_report.py) CSV after each query
+batch. Checkpoint arrays stay local. Rerun with the same inputs to
+resume, reducing --hours by elapsed time. Use a fresh --folder when
+changing inputs, code or rates. Pass --workers 1 for a serial run.
+The repeat column distinguishes independent seeds. Draw counts within
+a repeat are cumulative prefixes. Compare only matching query sets.
+Time columns are cumulative seconds for the method including extraction
+of draws, excluding index setup, disk I/O and final scoring.
