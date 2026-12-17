@@ -2,6 +2,8 @@
 
 See the [experiment summary](SUMMARY.md) for the main results, limitations and current direction.
 
+See the [unphased threading plan](diploid/THREADING.md) for sampling augmented trees and testing what later accessions tell us about earlier placements.
+
 See [terminal mutation inheritance](diploid/TERMINAL.md) for singleton placement and dosage calibration.
 
 See [where inference loses accuracy](diploid/INFERENCE.md) for topology, unary ancestry and phase diagnostics.
