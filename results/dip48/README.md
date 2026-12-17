@@ -266,3 +266,14 @@ difference was 1.74e-14 or less. That single flip changed six phased
 entries. Log likelihood was identical and the largest dosage difference
 was below 1.08e-12. For this reason the cohort tables also count errors
 on links outside the tsls tie band for both methods.
+
+## Cohort measurement files
+
+The cohort JSONL files contain one index/setup record, anonymous
+target-level error sums, counts and timings, a first-batch check and
+a process total. The three minor allele frequency bins are below 1%,
+1% to below 5%, and at least 5%, from sample carriers in weights_carriers.py.
+The rows contain no site-level predictions or genotypes. To reproduce
+the final tables without the private inputs, copy the four cohort
+files to work/dip48 using the same names with .log in place of .jsonl
+and run `uv run --no-project work/a2/bin/python scripts/dip48_cohort.py validate`.
